@@ -50,8 +50,8 @@ public class HudEditorScreen extends Screen {
 	}
 
 	private void updateButtons() {
-		if (doneButton != null) doneButton.visible = panel == null;
-		if (resetButton != null) resetButton.visible = panel == null;
+		if (doneButton != null) doneButton.setVisible(panel == null);
+		if (resetButton != null) resetButton.setVisible(panel == null);
 	}
 
 	/** Kein dunkler Hintergrund: man sieht Welt und HUD wie im Spiel. */

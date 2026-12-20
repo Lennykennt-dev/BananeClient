@@ -10,6 +10,8 @@ jobs:
     name: Mod ${{ matrix.dir }}
     runs-on: ubuntu-24.04
     strategy:
+      # Beide Mods immer zu Ende bauen, auch wenn eine scheitert
+      fail-fast: false
       matrix:
         dir: [mod, mod-26.4]
     steps:

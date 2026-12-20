@@ -14,6 +14,8 @@ jobs:
     name: Mod für ${{ matrix.mc }} bauen
     runs-on: ubuntu-24.04
     strategy:
+      # Beide Mods immer zu Ende bauen, auch wenn eine scheitert
+      fail-fast: false
       matrix:
         include:
           - mc: '1.21.11'

@@ -78,7 +78,7 @@ public class ClientGui extends Screen {
 			scrollTarget = 0;
 			listChangedAt = System.nanoTime();
 		});
-		search.visible = panel == null;
+		search.setVisible(panel == null);
 		addRenderableWidget(search);
 		// Einfach lostippen: die Suche ist gleich fokussiert (mit SDL kommen Zeichen nur in einem fokussierten Textfeld an)
 		if (panel == null) setFocused(search);
@@ -363,14 +363,14 @@ public class ClientGui extends Screen {
 
 	private void openPanel(Module m) {
 		panel = new SettingsPanel(m);
-		search.visible = false;
+		search.setVisible(false);
 		search.setFocused(false);
 		setFocused(null);
 	}
 
 	private void closePanel() {
 		panel = null;
-		search.visible = true;
+		search.setVisible(true);
 		setFocused(search);
 		Config.save();
 	}

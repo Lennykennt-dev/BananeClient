@@ -35,7 +35,7 @@ public final class Waypoints {
 	}
 
 	private static void msg(String text) {
-		if (mc().player != null) mc().player.displayClientMessage(Component.literal("§d[Banane Client]§r " + text), false);
+		if (mc().player != null) mc().player.sendSystemMessage(Component.literal("§d[Banane Client]§r " + text));
 	}
 
 	public static void add(String name) {
