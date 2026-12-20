@@ -3,7 +3,7 @@
 	"id": "bananeclient",
 	"version": "${version}",
 	"name": "Banane Client",
-	"description": "Sauberer PvP- und Komfort-Client: 50+ Module, frei verschiebbares HUD, Wegpunkte, Zoom und FPS-Boost. Keine Cheats.",
+	"description": "Sauberer PvP- und Komfort-Client: 50+ Module, frei verschiebbares HUD, Wegpunkte, Zoom, Fullbright und FPS-Boost.",
 	"authors": ["Lennykennt"],
 	"license": "LicenseRef-Proprietary",
 	"icon": "assets/bananeclient/icon.png",
@@ -12,7 +12,8 @@
 		"client": ["bananeclient.BananeClient"]
 	},
 	"mixins": [
-		{ "config": "bananeclient.mixins.json", "environment": "client" }
+		{ "config": "bananeclient.mixins.json", "environment": "client" },
+		{ "config": "bananeclient.optional.mixins.json", "environment": "client" }
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",

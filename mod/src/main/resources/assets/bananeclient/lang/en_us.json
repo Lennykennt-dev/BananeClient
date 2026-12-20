@@ -2,6 +2,7 @@
   "key.category.bananeclient.main": "Banane Client",
   "key.bananeclient.gui": "Open client menu",
   "key.bananeclient.zoom": "Zoom (hold)",
-  "key.bananeclient.wp_add": "Set waypoint here",
-  "key.bananeclient.wp_del": "Delete nearest waypoint"
+  "key.bananeclient.wp_add": "New waypoint",
+  "key.bananeclient.wp_list": "Waypoint list",
+  "key.bananeclient.freecam": "Toggle freecam"
 }

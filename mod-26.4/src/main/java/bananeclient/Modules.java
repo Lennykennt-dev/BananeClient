@@ -14,8 +14,12 @@ import bananeclient.hud.KeystrokesModule;
 import bananeclient.hud.TextModule;
 import bananeclient.hud.VanillaMovable;
 import bananeclient.modules.FpsBoostModule;
+import bananeclient.modules.FreecamModule;
+import bananeclient.modules.FullbrightModule;
 import bananeclient.modules.MenuStyleModule;
+import bananeclient.modules.DeathPointModule;
 import bananeclient.modules.ToggleSprintModule;
+import bananeclient.modules.WaypointMarkerModule;
 import bananeclient.modules.ZoomModule;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -25,7 +29,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -121,10 +124,6 @@ public final class Modules {
 			var con = mc.getConnection();
 			return con == null ? null : String.valueOf(con.getOnlinePlayers().size());
 		});
-		text("Licht", "Helligkeit an deiner Position", "Licht", () -> String.valueOf(mc.level.getMaxLocalRawBrightness(mc.player.blockPosition())));
-		text("Himmelslicht", "Himmelslicht an deiner Position", "Himmel", () -> String.valueOf(mc.level.getBrightness(LightLayer.SKY, mc.player.blockPosition())));
-		text("Blocklicht", "Licht von Fackeln und Lampen", "Blocklicht", () -> String.valueOf(mc.level.getBrightness(LightLayer.BLOCK, mc.player.blockPosition())));
-		text("Himmel", "Ob du unter freiem Himmel stehst", "Himmel frei", () -> Lang.t(mc.level.canSeeSky(mc.player.blockPosition()) ? "Ja" : "Nein"));
 		text("Chunk", "Deine Chunk-Koordinaten", "Chunk", () -> {
 			BlockPos p = mc.player.blockPosition();
 			return (p.getX() >> 4) + " " + (p.getZ() >> 4) + "  (" + (p.getX() & 15) + " " + (p.getZ() & 15) + ")";
@@ -150,10 +149,6 @@ public final class Modules {
 			return f("%02d:%02d", t / 1000, (t % 1000) * 60 / 1000);
 		});
 		text("Tag", "Wie viele Tage die Welt alt ist", "Tag", () -> String.valueOf(mc.level.getOverworldClockTime() / 24000L + 1));
-		text("Leben", "Deine Lebenspunkte als Zahl", "Leben", () -> f("%.1f / %.0f", mc.player.getHealth(), mc.player.getMaxHealth()));
-		text("Sättigung", "Dein Sättigungswert", "Sättigung", () -> f("%.1f", mc.player.getFoodData().getSaturationLevel()));
-		text("Erfahrung", "Level und Fortschritt", "XP", () -> mc.player.experienceLevel + " (" + (int) (mc.player.experienceProgress * 100f) + "%)");
-		text("Luft", "Luftvorrat unter Wasser", "Luft", () -> mc.player.getAirSupply() + " / " + mc.player.getMaxAirSupply());
 		text("Fallhöhe", "Aktuelle Fallstrecke", "Fall", () -> f("%.1f", (double) mc.player.fallDistance));
 		text("Bewegung", "Gehen, Sprinten, Schleichen, Schwimmen", "Status", () -> {
 			var p = mc.player;
@@ -163,8 +158,6 @@ public final class Modules {
 			if (p.isSprinting()) return Lang.t("Sprinten");
 			return Lang.t("Gehen");
 		});
-		text("Spielmodus", "Dein aktueller Spielmodus", "Modus", () -> mc.gameMode == null ? null : mc.gameMode.getPlayerMode().getName());
-		text("Rüstungswert", "Dein Rüstungswert", "Rüstung", () -> String.valueOf(mc.player.getArmorValue()));
 		text("Rüstungszustand", "Gesamthaltbarkeit deiner Rüstung", "Zustand", () -> {
 			int cur = 0, max = 0;
 			for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
@@ -180,10 +173,6 @@ public final class Modules {
 			ItemStack st = mc.player.getMainHandItem();
 			if (!st.isDamageableItem()) return "-";
 			return (st.getMaxDamage() - st.getDamageValue()) + " / " + st.getMaxDamage();
-		});
-		text("Itemname", "Name des Items in der Hand", "Item", () -> {
-			ItemStack st = mc.player.getMainHandItem();
-			return st.isEmpty() ? "-" : st.getHoverName().getString();
 		});
 		text("Itemanzahl", "Wie viele des Hand-Items du dabei hast", "Anzahl", () -> {
 			ItemStack hand = mc.player.getMainHandItem();
@@ -218,7 +207,6 @@ public final class Modules {
 		});
 		text("Frametime", "Dauer eines Bildes in Millisekunden", "Frame", () -> f("%.1f ms", 1000.0 / Math.max(1, mc.getFps())));
 		text("Sichtweite", "Aktive Sichtweite", "Sicht", () -> mc.options.getEffectiveRenderDistance() + " " + Lang.t("Chunks"));
-		text("Spielername", "Dein Minecraft-Name", "Name", () -> mc.getUser().getName());
 		text("Mods", "Anzahl geladener Mods", "Mods", () -> String.valueOf(FabricLoader.getInstance().getAllMods().size()));
 		text("Java", "Verwendete Java-Version", "Java", () -> System.getProperty("java.version"));
 		text("Version", "Gestartete Minecraft-Version", "Version", () ->
@@ -234,22 +222,26 @@ public final class Modules {
 			return String.join("\n", out);
 		});
 
-		TextModule wp = new TextModule("Wegpunkte", "Nächste Wegpunkte mit Richtung (B setzen, N löschen, /wp)", Category.HUD, null, null, 0.80, 0.30);
+		TextModule wp = new TextModule("Wegpunkte", "Liste der nächsten Wegpunkte mit Richtung", Category.HUD, null, null, 0.80, 0.30);
 		Setting wpCount = wp.add(Setting.number("Anzahl", 3, 1, 8, 1));
 		wp.supply(() -> {
-			List<Waypoints.Waypoint> list = new ArrayList<>(Waypoints.current());
+			List<Waypoints.Waypoint> list = new ArrayList<>(Waypoints.shown());
 			list.sort((a, b) -> Double.compare(Waypoints.dist(a), Waypoints.dist(b)));
 			List<String> out = new ArrayList<>();
 			for (int i = 0; i < Math.min(list.size(), (int) wpCount.num()); i++) {
 				Waypoints.Waypoint w = list.get(i);
-				out.add(Waypoints.arrow(w) + " " + w.name() + "  " + (int) Waypoints.dist(w) + "m");
+				out.add(Waypoints.arrow(w) + " " + w.name + "  " + Waypoints.distText(w));
 			}
 			return String.join("\n", out);
 		});
 		ModuleManager.add(wp.defaultOn());
+		ModuleManager.add(new WaypointMarkerModule().defaultOn());
 
 		// ---------- GAMEPLAY ----------
 		ModuleManager.add(new ToggleSprintModule());
+		ModuleManager.add(new DeathPointModule().defaultOn());
+		ModuleManager.add(new FullbrightModule());
+		ModuleManager.add(new FreecamModule());
 		ModuleManager.add(new ZoomModule());
 
 		// ---------- PERFORMANCE ----------

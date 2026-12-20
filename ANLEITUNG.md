@@ -178,8 +178,24 @@ GitHub Desktop auf *Commit to main* und *Push origin* und startest dann wieder "
 | Maus kurz auf einer Karte halten | zeigt die ganze Beschreibung |
 | **HUD bearbeiten** (im Menü) | Menü verschwindet, alles frei verschieben; Mausrad = Größe, Rechtsklick = Einstellungen |
 | **C** (halten) | Zoom |
-| **B** / **N** | Wegpunkt setzen / nächsten löschen |
-| `/wp add <Name>`, `/wp del <Name>`, `/wp list`, `/wp clear` | Wegpunkte verwalten |
+| **B** | Neuer Wegpunkt (am Block, auf den du schaust, sonst an deiner Position) |
+| **N** | Wegpunkt-Liste: suchen, ein-/ausblenden, bearbeiten, löschen |
+| **F4** | Freecam an/aus |
+| `/wp add <Name>`, `/wp del <Name>`, `/wp list`, `/wp clear` | Wegpunkte per Befehl |
+
+**Wegpunkte:** Wegpunkte erscheinen direkt in der Welt mit Blockumriss, Name und Entfernung (Modul
+*Wegpunkt-Markierungen*). Überlappen sich Beschriftungen, zeigt der Client bei weiter entfernten nur
+Farbe und Entfernung. Beim Anlegen kannst du `x y z` (oder `x z`) ins X-Feld einfügen, dann füllen sich
+alle Felder; die Leertaste springt ins nächste Feld, und `~` steht für deine Position (z. B. `~5`).
+Oberwelt-Wegpunkte werden im Nether umgerechnet angezeigt (und umgekehrt). Das Modul *Todespunkt* setzt
+beim Sterben automatisch einen Wegpunkt „Tod“.
+
+**Fullbright und Freecam:** *Fullbright* (Kategorie Gameplay) macht alles hell, auch nachts und in Höhlen;
+beim Ausschalten kommt deine eigene Helligkeit zurück. *Freecam* (Taste **F4**) löst die Kamera von deiner
+Figur: Bewegen mit W/A/S/D, Leertaste hoch, Schleichen runter, Sprinten schneller. Deine Figur bleibt
+stehen. Im Einzelspieler geht Freecam immer. Auf Servern musst du im Modul (Rechtsklick)
+„Auch auf Servern“ einschalten. Nutze sie dort nur, wenn der Server es erlaubt: viele Server verbieten
+Freecam, weil man damit in fremde Basen schauen kann. Frag im Zweifel ein Teammitglied.
 
 Im HUD-Editor sind Beispiele für Bossleiste, Scoreboard, Effekt-Symbole, Actionbar und Titel zu sehen und
 verschiebbar. Herzen, Hunger, Rüstung und Level bleiben fest. Alle Einstellungen und Positionen werden sofort in

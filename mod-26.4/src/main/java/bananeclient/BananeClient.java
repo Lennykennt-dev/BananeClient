@@ -3,6 +3,9 @@ package bananeclient;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import bananeclient.gui.ClientGui;
+import bananeclient.modules.FreecamModule;
+import bananeclient.gui.WaypointEditScreen;
+import bananeclient.gui.WaypointListScreen;
 import bananeclient.gui.HudEditorScreen;
 import bananeclient.hud.CrosshairModule;
 import bananeclient.hud.VanillaMovable;
@@ -28,7 +31,7 @@ public class BananeClient implements ClientModInitializer {
 			.map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
 	public static final Logger LOG = LoggerFactory.getLogger("Banane Client");
 
-	public static KeyMapping guiKey, zoomKey, waypointAddKey, waypointDeleteKey;
+	public static KeyMapping guiKey, zoomKey, waypointAddKey, waypointListKey, freecamKey;
 
 	private static final VanillaMovable[] VANILLA = new VanillaMovable[VanillaMovable.Kind.values().length];
 	private static CrosshairModule crosshair;
@@ -38,6 +41,7 @@ public class BananeClient implements ClientModInitializer {
 		Lang.load();
 		Modules.registerAll();
 		Config.load();
+		if (FreecamModule.get() != null) FreecamModule.get().resetAfterLoad();
 
 		for (Module m : ModuleManager.all()) {
 			if (m instanceof VanillaMovable v) VANILLA[v.kind.ordinal()] = v;
@@ -48,7 +52,8 @@ public class BananeClient implements ClientModInitializer {
 		guiKey = key("key.bananeclient.gui", InputConstants.KEY_RSHIFT, category);
 		zoomKey = key("key.bananeclient.zoom", InputConstants.KEY_C, category);
 		waypointAddKey = key("key.bananeclient.wp_add", InputConstants.KEY_B, category);
-		waypointDeleteKey = key("key.bananeclient.wp_del", InputConstants.KEY_N, category);
+		waypointListKey = key("key.bananeclient.wp_list", InputConstants.KEY_N, category);
+		freecamKey = key("key.bananeclient.freecam", InputConstants.KEY_F4, category);
 
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> ModuleManager.start());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
@@ -60,8 +65,19 @@ public class BananeClient implements ClientModInitializer {
 			while (guiKey.consumeClick()) {
 				if (client.gui.screen() == null && client.player != null) client.gui.setScreen(new ClientGui());
 			}
-			while (waypointAddKey.consumeClick()) Waypoints.add(null);
-			while (waypointDeleteKey.consumeClick()) Waypoints.removeNearest();
+			while (waypointAddKey.consumeClick()) {
+				if (client.gui.screen() == null && client.player != null) client.gui.setScreen(new WaypointEditScreen(null, Waypoints.draft(), true));
+			}
+			while (waypointListKey.consumeClick()) {
+				if (client.gui.screen() == null && client.player != null) client.gui.setScreen(new WaypointListScreen(null));
+			}
+			while (freecamKey.consumeClick()) {
+				if (client.player != null && FreecamModule.get() != null) {
+					FreecamModule.get().toggle();
+					Config.save();
+				}
+			}
+			Waypoints.tick();
 			ModuleManager.tick();
 		});
 

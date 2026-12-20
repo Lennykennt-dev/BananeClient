@@ -1,6 +1,8 @@
 /* Banane Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
 package bananeclient.mixin;
 
+import bananeclient.hud.WaypointRenderer;
+import bananeclient.modules.FreecamModule;
 import bananeclient.modules.ZoomModule;
 import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,5 +20,9 @@ public class CameraMixin {
 	private void bananeclient$zoom(CallbackInfoReturnable<Float> cir) {
 		float divisor = ZoomModule.divisor();
 		if (divisor > 1.0001f) cir.setReturnValue(cir.getReturnValueF() / divisor);
+		// Sichtfeld der Welt fuer die Wegpunkt-Markierungen merken
+		WaypointRenderer.fov = cir.getReturnValueF();
+		// Freecam: Kamera-Blickrichtung jedes Bild nachfuehren (auch mit F1)
+		FreecamModule.frame();
 	}
 }

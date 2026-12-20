@@ -11,7 +11,7 @@ use tokio::io::AsyncWriteExt;
 /// GitHub-Repository "name/repo". Wird beim Bauen über BANANE_REPO gesetzt (siehe release.yml).
 const REPO: &str = match option_env!("BANANE_REPO") {
     Some(r) => r,
-    None => "DEIN-GITHUB-NAME/bananeclient",
+    None => "Lennykennt-dev/BananeClient",
 };
 const ASSET: &str = "BananeClient-Setup.exe";
 

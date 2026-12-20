@@ -1,0 +1,11 @@
+{
+	"required": false,
+	"package": "bananeclient.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"OptionInstanceAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

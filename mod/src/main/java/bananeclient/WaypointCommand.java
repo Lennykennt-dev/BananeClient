@@ -14,9 +14,9 @@ public final class WaypointCommand {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
 				literal("wp")
 						.then(literal("add")
-								.executes(ctx -> { Waypoints.add(null); return 1; })
+								.executes(ctx -> { Waypoints.addHere(null); return 1; })
 								.then(argument("name", StringArgumentType.greedyString())
-										.executes(ctx -> { Waypoints.add(StringArgumentType.getString(ctx, "name")); return 1; })))
+										.executes(ctx -> { Waypoints.addHere(StringArgumentType.getString(ctx, "name")); return 1; })))
 						.then(literal("del")
 								.then(argument("name", StringArgumentType.greedyString())
 										.executes(ctx -> {
@@ -26,12 +26,13 @@ public final class WaypointCommand {
 										})))
 						.then(literal("clear").executes(ctx -> { Waypoints.clear(); return 1; }))
 						.then(literal("list").executes(ctx -> {
-							var list = Waypoints.current();
+							var list = Waypoints.all();
 							if (list.isEmpty()) {
-								ctx.getSource().sendFeedback(Component.literal(Lang.t("§7Keine Wegpunkte in dieser Welt. Setzen mit §f/wp add <Name>§7 oder Taste §fB")));
+								ctx.getSource().sendFeedback(Component.literal(Lang.t("§7Keine Wegpunkte in dieser Welt. Neuer Wegpunkt mit Taste §fB§7, Liste mit §fN")));
 							}
 							for (Waypoints.Waypoint w : list) {
-								ctx.getSource().sendFeedback(Component.literal("§d" + w.name() + "§7: " + w.x() + " " + w.y() + " " + w.z() + "  (" + (int) Waypoints.dist(w) + "m)"));
+								String d = Waypoints.distText(w);
+								ctx.getSource().sendFeedback(Component.literal("§e" + w.name + "§7: " + w.x + " " + w.y + " " + w.z + "  " + (d.isEmpty() ? Waypoints.dimName(w.dim) : "(" + d + ")")));
 							}
 							return 1;
 						}))

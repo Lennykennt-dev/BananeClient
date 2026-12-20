@@ -3,6 +3,8 @@ package bananeclient;
 
 import bananeclient.gui.HudEditorScreen;
 import bananeclient.hud.HudModule;
+import bananeclient.hud.WaypointRenderer;
+import bananeclient.modules.FreecamModule;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,8 +14,14 @@ public final class HudRenderer {
 	public static void render(GuiGraphics g, DeltaTracker tracker) {
 		Minecraft mc = Minecraft.getInstance();
 		Cps.poll();
+		FreecamModule.frame();
 		if (mc.player == null || mc.level == null || mc.options.hideGui) return;
 		if (mc.screen instanceof HudEditorScreen) return;
+		try {
+			WaypointRenderer.render(g);
+		} catch (Exception e) {
+			BananeClient.LOG.debug("Wegpunkt-Fehler", e);
+		}
 		int sw = g.guiWidth(), sh = g.guiHeight();
 		for (Module m : ModuleManager.all()) {
 			if (m instanceof HudModule h && h.isEnabled()) {
