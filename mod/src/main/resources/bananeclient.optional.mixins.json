@@ -4,7 +4,10 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"OptionInstanceAccessor",
-		"EntityTurnMixin"
+		"EntityTurnMixin",
+		"HandLowerMixin",
+		"FireLowerMixin",
+		"ItemTooltipMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

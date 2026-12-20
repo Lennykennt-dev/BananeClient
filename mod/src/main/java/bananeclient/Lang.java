@@ -332,7 +332,20 @@ public final class Lang {
 			Map.entry("Restzeit", "Time left"),
 			Map.entry("Stufe", "Level"),
 			Map.entry("Rot kurz vor Ende", "Red shortly before it ends"),
-			Map.entry("Schriftgröße", "Text size"));
+			Map.entry("Schriftgröße", "Text size"),
+			Map.entry("Tiefer stellen", "Lower Things"),
+			Map.entry("Schild, Totem, Items und Feuer tiefer anzeigen (weniger Sicht verdeckt)", "Show shield, totem, items and fire lower (less view blocked)"),
+			Map.entry("Schild tiefer", "Lower shield"),
+			Map.entry("Totem tiefer", "Lower totem"),
+			Map.entry("Andere Items tiefer", "Lower other items"),
+			Map.entry("Feuer tiefer", "Lower fire"),
+			Map.entry("Essens-Info", "Food Info"),
+			Map.entry("Sättigung, Essens-Vorschau und Werte im Tooltip (wie AppleSkin)", "Saturation, food preview and values in the tooltip (like AppleSkin)"),
+			Map.entry("Sättigung anzeigen", "Show saturation"),
+			Map.entry("Vorschau beim Halten von Essen", "Preview while holding food"),
+			Map.entry("Werte im Tooltip", "Values in tooltip"),
+			Map.entry("§6+%d Hunger  §e+%s Sättigung", "§6+%d hunger  §e+%s saturation"),
+			Map.entry("Feuer beim Brennen tiefer anzeigen (weniger Sicht verdeckt)", "Show fire lower while burning (less view blocked)"));
 
 	private static boolean english;
 

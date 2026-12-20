@@ -4,7 +4,7 @@ Eigener Minecraft-Launcher mit Client-Mod, ohne Cheats.
 
 | Ordner | Inhalt |
 |---|---|
-| `mod/` | Fabric-Mod für Minecraft 1.21.11: Client-Menü (Rechtsshift), 54 Module, frei verschiebbares HUD, Wegpunkte in der Welt, Fullbright, Freecam, Rüstungsleiste, Effekt-Status, Zoom, FPS-Boost, Deutsch und Englisch |
+| `mod/` | Fabric-Mod für Minecraft 1.21.11: Client-Menü (Rechtsshift), 56 Module, frei verschiebbares HUD, Wegpunkte in der Welt, Fullbright, Freecam, Rüstungsleiste, Effekt-Status, Essens-Info, Tiefer stellen, Zoom, FPS-Boost, Deutsch und Englisch |
 | `mod-26.4/` | Dieselbe Mod für Minecraft 26.4 (Vulkan-Renderer von Mojang) |
 | `launcher/` | Launcher in Rust (Tauri): Profile, Modrinth/CurseForge, Modpacks, mehrere Microsoft-Accounts, Log-Fenster, Skins und Umhänge, VulkanMod-Schalter, Sprachwahl Deutsch/Englisch |
 | `launcher/downloader/` | Kleiner Downloader in Rust, der das aktuelle Setup von GitHub lädt und startet |

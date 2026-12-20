@@ -5,6 +5,7 @@ import bananeclient.gui.HudEditorScreen;
 import bananeclient.hud.HudModule;
 import bananeclient.hud.WaypointRenderer;
 import bananeclient.modules.ArmorBarModule;
+import bananeclient.modules.FoodInfoModule;
 import bananeclient.modules.FreecamModule;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -28,6 +29,7 @@ public final class HudRenderer {
 		} catch (Exception e) {
 			BananeClient.LOG.debug("Rüstungsleisten-Fehler", e);
 		}
+		FoodInfoModule.render(g);
 		int sw = g.guiWidth(), sh = g.guiHeight();
 		for (Module m : ModuleManager.all()) {
 			if (m instanceof HudModule h && h.isEnabled()) {

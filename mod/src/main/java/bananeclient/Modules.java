@@ -20,6 +20,8 @@ import bananeclient.modules.MenuStyleModule;
 import bananeclient.modules.ArmorBarModule;
 import bananeclient.modules.DeathPointModule;
 import bananeclient.modules.EffectStatusModule;
+import bananeclient.modules.FoodInfoModule;
+import bananeclient.modules.LowerModule;
 import bananeclient.modules.ToggleSprintModule;
 import bananeclient.modules.WaypointMarkerModule;
 import bananeclient.modules.ZoomModule;
@@ -72,6 +74,8 @@ public final class Modules {
 		ModuleManager.add(new VanillaMovable("Scoreboard", "Scoreboard verschieben, skalieren oder ausblenden", VanillaMovable.Kind.SCOREBOARD));
 		ModuleManager.add(new VanillaMovable("Effektsymbole", "Vanilla-Effektsymbole oben rechts verschieben", VanillaMovable.Kind.EFFECTS));
 		ModuleManager.add(new EffectStatusModule().defaultOn());
+		ModuleManager.add(new FoodInfoModule().defaultOn());
+		ModuleManager.add(new LowerModule().defaultOn());
 		ModuleManager.add(new VanillaMovable("Actionbar", "Text über der Hotbar verschieben", VanillaMovable.Kind.ACTIONBAR));
 		ModuleManager.add(new VanillaMovable("Titel", "Titel und Untertitel verschieben", VanillaMovable.Kind.TITLE));
 

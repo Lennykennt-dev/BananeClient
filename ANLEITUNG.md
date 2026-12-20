@@ -194,6 +194,13 @@ beim Sterben automatisch einen Wegpunkt „Tod“.
 Wird ein Teil fast kaputt, blinkt das Feld rot. Mit Rechtsklick auf das Modul stellst du Seite (links/rechts),
 Abstand, Haltbarkeit als Zahl und die Warnschwelle ein.
 
+**Essens-Info** (wie AppleSkin): Ein goldener Rahmen um die Hunger-Keulen zeigt deine Sättigung. Hältst du
+Essen in der Hand, blinkt an der Hungerleiste, wie viel du dazubekommst. Im Tooltip von Essen stehen Hunger und Sättigung.
+
+**Tiefer stellen** (Kategorie Gameplay): stellt Schild, Totem, andere Items in der Hand und die Flammen beim Brennen
+tiefer, damit sie weniger Sicht verdecken. Wie weit, stellst du per Rechtsklick ein. In der 26.4-Version geht
+vorerst nur das Feuer.
+
 **Effekt-Status:** Auf den Effektsymbolen oben rechts stehen Restzeit und Stufe (z. B. „1:30“ und „II“).
 Kurz vor Ende wird die Zeit rot. Einstellbar per Rechtsklick auf *Effekt-Status* (Kategorie HUD).
 
