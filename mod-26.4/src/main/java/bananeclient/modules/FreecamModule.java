@@ -9,7 +9,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 
 /**
@@ -57,7 +57,7 @@ public class FreecamModule extends Module {
 			return;
 		}
 		var p = mc.player;
-		cam = new ArmorStand(EntityType.ARMOR_STAND, mc.level);
+		cam = new ArmorStand(EntityTypes.ARMOR_STAND, mc.level);
 		cam.setInvisible(true);
 		cam.setNoGravity(true);
 		cam.setPos(p.getX(), p.getEyeY() - cam.getEyeHeight(), p.getZ());
