@@ -1,0 +1,51 @@
+[package]
+name = "bananeclient-launcher"
+version = "1.0.0"
+description = "Banane Client Launcher"
+authors = ["Lennykennt"]
+license-file = "../../LICENSE.txt"
+edition = "2021"
+rust-version = "1.80"
+publish = false
+
+[lib]
+name = "banane_launcher"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "gzip", "multipart"] }
+futures-util = "0.3"
+sha1 = "0.10"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.8"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+url = "2"
+regex = "1"
+dirs = "6"
+sys-locale = "0.3"
+aes-gcm = "0.10"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+png = "0.17"
+os_info = { version = "3", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "unwind"
+strip = true

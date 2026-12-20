@@ -1,0 +1,16 @@
+launcher/node_modules/
+launcher/dist/
+launcher/resources/*.jar
+launcher/src-tauri/target/
+launcher/src-tauri/gen/
+launcher/downloader/src-tauri/target/
+launcher/downloader/src-tauri/gen/
+mod/build/
+mod/.gradle/
+mod/run/
+mod-26.4/build/
+mod-26.4/.gradle/
+mod-26.4/run/
+.idea/
+*.iml
+.DS_Store

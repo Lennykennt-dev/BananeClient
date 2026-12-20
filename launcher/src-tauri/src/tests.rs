@@ -1,0 +1,447 @@
+//! Tests für den Launcher-Kern (ohne Netzwerk). Copyright (c) 2026 Lennykennt.
+use crate::launch::{build_arguments, redact, split_args, Ctx};
+use crate::platform::Env;
+use crate::{accounts, auth, content, install, maven, paths, profiles, rules, skins, versions};
+use serde_json::{json, Map, Value};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+fn home() -> &'static PathBuf {
+    static H: OnceLock<PathBuf> = OnceLock::new();
+    H.get_or_init(|| {
+        let dir = std::env::temp_dir().join(format!("bananeclient-test-{}", rand::random::<u32>()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("BANANECLIENT_HOME", &dir);
+        accounts::disable_keyring();
+        paths::init(&dir);
+        dir
+    })
+}
+
+fn env(os: &str, arch: &str) -> Env {
+    Env { os: os.into(), arch: arch.into(), os_version: "10.0".into(), features: Map::new() }
+}
+
+fn vanilla() -> Value {
+    json!({
+      "id": "1.21.11", "type": "release", "mainClass": "net.minecraft.client.main.Main",
+      "assetIndex": { "id": "29", "url": "https://example/29.json", "sha1": "a", "size": 1 }, "assets": "29",
+      "downloads": { "client": { "url": "https://example/client.jar", "sha1": "b", "size": 2 } },
+      "javaVersion": { "component": "java-runtime-delta", "majorVersion": 21 },
+      "libraries": [
+        { "name": "com.mojang:brigadier:1.3.10", "downloads": { "artifact": { "path": "com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar", "url": "https://libraries.minecraft.net/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar", "sha1": "c", "size": 3 } } },
+        { "name": "org.lwjgl:lwjgl:3.3.3", "downloads": { "artifact": { "path": "org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar", "url": "https://x/lwjgl.jar", "sha1": "d", "size": 4 } } },
+        { "name": "org.lwjgl:lwjgl:3.3.3:natives-windows", "downloads": { "artifact": { "path": "org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-windows.jar", "url": "https://x/nw.jar", "sha1": "e", "size": 5 } }, "rules": [{ "action": "allow", "os": { "name": "windows" } }] },
+        { "name": "org.lwjgl:lwjgl:3.3.3:natives-windows-arm64", "downloads": { "artifact": { "path": "org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-windows-arm64.jar", "url": "https://x/nwa.jar", "sha1": "f", "size": 6 } }, "rules": [{ "action": "allow", "os": { "name": "windows" } }] },
+        { "name": "org.lwjgl:lwjgl:3.3.3:natives-macos", "downloads": { "artifact": { "path": "org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-macos.jar", "url": "https://x/nm.jar", "sha1": "g", "size": 7 } }, "rules": [{ "action": "allow", "os": { "name": "osx" } }] },
+        { "name": "org.lwjgl:lwjgl:3.3.3:natives-macos-arm64", "downloads": { "artifact": { "path": "org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-macos-arm64.jar", "url": "https://x/nma.jar", "sha1": "h", "size": 8 } }, "rules": [{ "action": "allow", "os": { "name": "osx" } }] },
+        { "name": "org.ow2.asm:asm:9.0", "downloads": { "artifact": { "path": "org/ow2/asm/asm/9.0/asm-9.0.jar", "url": "https://x/asm-old.jar", "sha1": "i", "size": 9 } } }
+      ],
+      "arguments": {
+        "game": ["--username", "${auth_player_name}", "--version", "${version_name}", "--gameDir", "${game_directory}", "--assetsDir", "${assets_root}", "--assetIndex", "${assets_index_name}", "--uuid", "${auth_uuid}", "--accessToken", "${auth_access_token}", "--userType", "${user_type}", "--versionType", "${version_type}",
+          { "rules": [{ "action": "allow", "features": { "is_demo_user": true } }], "value": "--demo" },
+          { "rules": [{ "action": "allow", "features": { "has_custom_resolution": true } }], "value": ["--width", "${resolution_width}", "--height", "${resolution_height}"] },
+          { "rules": [{ "action": "allow", "features": { "is_quick_play_multiplayer": true } }], "value": ["--quickPlayMultiplayer", "${quickPlayMultiplayer}"] }],
+        "jvm": [
+          { "rules": [{ "action": "allow", "os": { "name": "osx" } }], "value": ["-XstartOnFirstThread"] },
+          "-Djava.library.path=${natives_directory}", "-Dminecraft.launcher.brand=${launcher_name}", "-cp", "${classpath}"]
+      }
+    })
+}
+
+fn fabric() -> Value {
+    json!({
+      "id": "fabric-loader-0.17.3-1.21.11", "inheritsFrom": "1.21.11", "mainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient",
+      "arguments": { "game": [], "jvm": ["-DFabricMcEmu= net.minecraft.client.main.Main "] },
+      "libraries": [
+        { "name": "org.ow2.asm:asm:9.8", "url": "https://maven.fabricmc.net/", "sha1": "j", "size": 10 },
+        { "name": "net.fabricmc:fabric-loader:0.17.3", "url": "https://maven.fabricmc.net/" }
+      ]
+    })
+}
+
+fn noop() -> crate::install::Progress {
+    Arc::new(|_: &str, _: usize, _: usize| {})
+}
+
+fn rt() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap()
+}
+
+fn mods_dir(p: &profiles::Profile) -> PathBuf {
+    profiles::game_dir(p).join("mods")
+}
+
+fn write(p: &Path, s: &str) {
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, s).unwrap();
+}
+
+#[test]
+fn regeln() {
+    let win = env("windows", "x64");
+    assert!(rules::allowed(None, &win));
+    assert!(!rules::allowed(Some(&json!([{ "action": "allow", "os": { "name": "osx" } }])), &win));
+    assert!(!rules::allowed(Some(&json!([{ "action": "allow" }, { "action": "disallow", "os": { "name": "windows" } }])), &win));
+    assert!(!rules::allowed(Some(&json!([{ "action": "allow", "os": { "arch": "x86" } }])), &win));
+    let mut f = win.clone();
+    f.features.insert("has_custom_resolution".into(), json!(true));
+    assert!(rules::allowed(Some(&json!([{ "action": "allow", "features": { "has_custom_resolution": true } }])), &f));
+    assert!(!rules::allowed(Some(&json!([{ "action": "allow", "features": { "is_demo_user": true } }])), &win));
+}
+
+#[test]
+fn maven_pfade() {
+    assert_eq!(maven::maven_path("net.fabricmc:fabric-loader:0.17.3").unwrap(), "net/fabricmc/fabric-loader/0.17.3/fabric-loader-0.17.3.jar");
+    assert_eq!(maven::maven_path("org.lwjgl:lwjgl:3.3.3:natives-windows").unwrap(), "org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-windows.jar");
+    assert_eq!(maven::maven_path("a.b:c:1@zip").unwrap(), "a/b/c/1/c-1.zip");
+    assert_eq!(maven::library_key("org.ow2.asm:asm:9.8"), "org.ow2.asm:asm");
+    assert!(maven::maven_path("kaputt").is_err());
+}
+
+#[test]
+fn fabric_zusammenfuehren() {
+    let m = versions::merge(&fabric(), &vanilla());
+    assert_eq!(m["mainClass"], "net.fabricmc.loader.impl.launch.knot.KnotClient");
+    assert_eq!(m["jar"], "1.21.11");
+    assert_eq!(m["assetIndex"]["id"], "29");
+    assert_eq!(m["javaVersion"]["component"], "java-runtime-delta");
+    let asm: Vec<&Value> = m["libraries"].as_array().unwrap().iter().filter(|l| l["name"].as_str().unwrap().starts_with("org.ow2.asm:asm:")).collect();
+    assert_eq!(asm.len(), 1);
+    assert_eq!(asm[0]["name"], "org.ow2.asm:asm:9.8");
+    assert!(m["arguments"]["jvm"].as_array().unwrap().contains(&json!("-DFabricMcEmu= net.minecraft.client.main.Main ")));
+}
+
+#[test]
+fn natives_je_system() {
+    home();
+    let m = versions::merge(&fabric(), &vanilla());
+    let win = install::collect_libraries(&m, &env("windows", "x64")).unwrap();
+    let names: Vec<String> = win.classpath.iter().map(|l| l.path.file_name().unwrap().to_string_lossy().into_owned()).collect();
+    assert!(names.contains(&"lwjgl-3.3.3-natives-windows.jar".to_string()));
+    assert!(!names.contains(&"lwjgl-3.3.3-natives-windows-arm64.jar".to_string()));
+    assert!(!names.iter().any(|n| n.contains("macos")));
+    let loader = win.classpath.iter().find(|l| l.path.ends_with("fabric-loader-0.17.3.jar")).unwrap();
+    assert_eq!(loader.url, "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.17.3/fabric-loader-0.17.3.jar");
+    assert_eq!(win.natives.len(), 1);
+    let mac = install::collect_libraries(&m, &env("osx", "arm64")).unwrap();
+    let mac: Vec<String> = mac.classpath.iter().map(|l| l.path.file_name().unwrap().to_string_lossy().into_owned()).collect();
+    assert!(mac.contains(&"lwjgl-3.3.3-natives-macos-arm64.jar".to_string()));
+    assert!(!mac.contains(&"lwjgl-3.3.3-natives-macos.jar".to_string()));
+}
+
+fn test_auth() -> accounts::LaunchAuth {
+    accounts::LaunchAuth { uuid: "abc".into(), name: "Steve".into(), access_token: "GEHEIM".into(), xuid: String::new() }
+}
+
+#[test]
+fn startargumente() {
+    let m = versions::merge(&fabric(), &vanilla());
+    let profile = profiles::Profile { memory_mb: 4096, java_args: "-Dtest=\"a b\"".into(), server: "play.example.de".into(), ..Default::default() };
+    let a = test_auth();
+    let args = build_arguments(&Ctx {
+        version: &m, profile: &profile, auth: &a, game_dir: Path::new("C:\\spiel"), natives_dir: Path::new("C:\\natives"),
+        classpath: vec!["a.jar".into(), "b.jar".into()], assets_root: Path::new("C:\\assets"), game_assets: Path::new("C:\\assets"),
+        env: env("windows", "x64"), library_dir: "C:\\libs".into(),
+    });
+    let has = |x: &str| args.iter().any(|a| a == x);
+    assert!(has("-Xmx4096M"));
+    assert!(has("-Dtest=a b"));
+    assert!(has("a.jar;b.jar"));
+    assert!(!has("-XstartOnFirstThread"));
+    assert!(has("-Djava.library.path=C:\\natives"));
+    assert!(!has("--demo") && !has("--width"));
+    let idx = |x: &str| args.iter().position(|a| a == x).unwrap();
+    let main = idx("net.fabricmc.loader.impl.launch.knot.KnotClient");
+    assert!(idx("-cp") < main && idx("--username") > main);
+    assert_eq!(args[idx("--username") + 1], "Steve");
+    assert_eq!(args[idx("--quickPlayMultiplayer") + 1], "play.example.de");
+    assert_eq!(args.iter().filter(|a| *a == "--quickPlayMultiplayer").count(), 1);
+    assert!(!args.iter().any(|a| a.contains("${")));
+    assert!(!redact(&args.join(" "), "GEHEIM").contains("GEHEIM"));
+}
+
+#[test]
+fn alte_versionen() {
+    let old = json!({ "id": "1.8.9", "type": "release", "mainClass": "net.minecraft.client.main.Main", "assets": "1.8", "assetIndex": { "id": "1.8" }, "minecraftArguments": "--username ${auth_player_name} --session ${auth_session} --version ${version_name}", "libraries": [] });
+    let profile = profiles::Profile { memory_mb: 2048, server: "mc.x.de:25566".into(), ..Default::default() };
+    let a = accounts::LaunchAuth { uuid: "u".into(), name: "Alex".into(), access_token: "t".into(), xuid: String::new() };
+    let args = build_arguments(&Ctx {
+        version: &old, profile: &profile, auth: &a, game_dir: Path::new("/g"), natives_dir: Path::new("/n"), classpath: vec!["x.jar".into()],
+        assets_root: Path::new("/a"), game_assets: Path::new("/a"), env: env("linux", "x64"), library_dir: "/l".into(),
+    });
+    let idx = |x: &str| args.iter().position(|a| a == x).unwrap();
+    assert!(args.iter().any(|a| a == "-Djava.library.path=/n"));
+    assert_eq!(args[idx("--session") + 1], "token:t:u");
+    assert_eq!(args[idx("--server") + 1], "mc.x.de");
+    assert_eq!(args[idx("--port") + 1], "25566");
+}
+
+#[test]
+fn pfad_ausbrueche() {
+    let b = Path::new("/basis");
+    assert!(paths::safe_join(b, "../boese.txt").is_err());
+    assert!(paths::safe_join(b, "a/../../boese.txt").is_err());
+    assert_eq!(paths::safe_join(b, "mods/x.jar").unwrap(), Path::new("/basis/mods/x.jar"));
+}
+
+#[test]
+fn profile_verwalten() {
+    home();
+    let p = profiles::create(&json!({ "name": "PvP", "mcVersion": "1.21.11", "loader": "fabric" })).unwrap();
+    assert!(mods_dir(&p).exists());
+    let u = profiles::update(&p.id, &json!({ "memoryMb": 999999, "loader": "vanilla", "name": "  ", "vulkan": true })).unwrap();
+    assert_eq!(u.memory_mb, 32768);
+    assert_eq!(u.loader_version, None);
+    assert_eq!(u.name, "Profil");
+    assert!(!u.vulkan, "Vulkan nur in Fabric-Profilen");
+    write(&mods_dir(&p).join("a.jar"), "x");
+    let copy = profiles::duplicate(&p.id).unwrap();
+    assert!(mods_dir(&copy).join("a.jar").exists());
+    profiles::remove(&copy.id, true).unwrap();
+    assert!(!profiles::game_dir(&copy).exists());
+}
+
+#[test]
+fn inhalte() {
+    home();
+    let p = profiles::create(&json!({ "name": "Inhalte", "mcVersion": "1.21.11", "loader": "fabric" })).unwrap();
+    write(&mods_dir(&p).join("sodium.jar"), "x");
+    write(&mods_dir(&p).join("notiz.txt"), "x");
+    let list = content::list_content(&p.id, "mod").unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    content::toggle_content(&p.id, "mod", "sodium.jar").unwrap();
+    let list = content::list_content(&p.id, "mod").unwrap();
+    assert_eq!(list[0]["enabled"], false);
+    assert_eq!(list[0]["file"], "sodium.jar.disabled");
+    content::toggle_content(&p.id, "mod", "sodium.jar.disabled").unwrap();
+    assert_eq!(content::list_content(&p.id, "mod").unwrap()[0]["enabled"], true);
+    assert!(content::toggle_content(&p.id, "mod", "../../x").is_err());
+    content::remove_content(&p.id, "mod", "sodium.jar").unwrap();
+    assert_eq!(content::list_content(&p.id, "mod").unwrap().as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn datapack_in_welt() {
+    home();
+    let p = profiles::create(&json!({ "name": "Welten", "mcVersion": "1.21.11", "loader": "vanilla" })).unwrap();
+    let dir = profiles::game_dir(&p);
+    write(&dir.join("saves/Meine Welt/level.dat"), "x");
+    write(&dir.join("datapacks/pack.zip"), "zip");
+    assert_eq!(content::list_worlds(&p.id).unwrap(), json!(["Meine Welt"]));
+    content::copy_datapack_to_world(&p.id, "pack.zip", "Meine Welt").unwrap();
+    assert!(dir.join("saves/Meine Welt/datapacks/pack.zip").exists());
+    assert!(content::copy_datapack_to_world(&p.id, "pack.zip", "../../x").is_err());
+}
+
+#[test]
+fn client_mod_nur_in_passende_profile() {
+    let h = home();
+    let jar = h.join("bananeclient-test.jar");
+    write(&jar, "jar-inhalt");
+    let r = rt();
+    let van = profiles::create(&json!({ "name": "V", "mcVersion": "1.21.11", "loader": "vanilla" })).unwrap();
+    assert_eq!(r.block_on(content::ensure_client_mod(&van, Some(jar.clone()), &noop())).unwrap(), None);
+    assert!(!mods_dir(&van).join(content::CLIENT_JAR_NAME).exists());
+    for mc in content::CLIENT_MOD_VERSIONS {
+        let fab = profiles::create(&json!({ "name": "F", "mcVersion": mc, "loader": "fabric" })).unwrap();
+        write(&mods_dir(&fab).join("fabric-api-0.1.jar"), "api");
+        assert_eq!(r.block_on(content::ensure_client_mod(&fab, Some(jar.clone()), &noop())).unwrap(), None);
+        assert_eq!(std::fs::read_to_string(mods_dir(&fab).join(content::CLIENT_JAR_NAME)).unwrap(), "jar-inhalt");
+        let warn = r.block_on(content::ensure_client_mod(&fab, Some(h.join("fehlt.jar")), &noop())).unwrap();
+        assert!(warn.unwrap().contains("nicht gefunden"));
+    }
+    let other = profiles::create(&json!({ "name": "O", "mcVersion": "1.20.1", "loader": "fabric" })).unwrap();
+    write(&mods_dir(&other).join(content::CLIENT_JAR_NAME), "alt");
+    r.block_on(content::ensure_client_mod(&other, Some(jar), &noop())).unwrap();
+    assert!(!mods_dir(&other).join(content::CLIENT_JAR_NAME).exists(), "falsche Version wird entfernt");
+}
+
+#[test]
+fn vulkanmod_schaltet_konflikte() {
+    home();
+    let r = rt();
+    let p = profiles::create(&json!({ "name": "Vulkan", "mcVersion": "1.21.11", "loader": "fabric", "vulkan": true })).unwrap();
+    assert!(p.vulkan);
+    let mods = mods_dir(&p);
+    write(&mods.join("vulkanmod_1.21.11-0.6.7.jar"), "v");
+    write(&mods.join("sodium-fabric-0.8.jar"), "s");
+    write(&mods.join("iris-1.9.jar"), "i");
+    write(&mods.join("lithium-0.20.jar"), "l");
+    r.block_on(content::sync_vulkan(&p, &noop())).unwrap();
+    assert!(mods.join("sodium-fabric-0.8.jar.vulkan.disabled").exists());
+    assert!(mods.join("iris-1.9.jar.vulkan.disabled").exists());
+    assert!(mods.join("lithium-0.20.jar").exists(), "andere Mods bleiben an");
+    let list = content::list_content(&p.id, "mod").unwrap();
+    let sodium = list.as_array().unwrap().iter().find(|e| e["base"] == "sodium-fabric-0.8.jar").unwrap().clone();
+    assert_eq!(sodium["enabled"], false);
+    assert_eq!(sodium["locked"], true);
+    assert!(content::toggle_content(&p.id, "mod", "sodium-fabric-0.8.jar.vulkan.disabled").is_err());
+
+    let off = profiles::update(&p.id, &json!({ "vulkan": false })).unwrap();
+    r.block_on(content::sync_vulkan(&off, &noop())).unwrap();
+    assert!(mods.join("sodium-fabric-0.8.jar").exists());
+    assert!(mods.join("iris-1.9.jar").exists());
+    assert!(!mods.join("vulkanmod_1.21.11-0.6.7.jar").exists(), "VulkanMod wird entfernt");
+}
+
+#[test]
+fn vulkan_eingebaut() {
+    assert!(!content::vulkan_builtin("1.21.11"));
+    assert!(!content::vulkan_builtin("26.3"));
+    assert!(content::vulkan_builtin("26.4"));
+    assert!(content::vulkan_builtin("27.1"));
+    assert!(!content::vulkan_builtin("26w14a"));
+}
+
+fn make_zip(path: &Path, files: &[(&str, String)]) {
+    let f = std::fs::File::create(path).unwrap();
+    let mut z = zip::ZipWriter::new(f);
+    for (name, data) in files {
+        z.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(data.as_bytes()).unwrap();
+    }
+    z.finish().unwrap();
+}
+
+#[test]
+fn mrpack_import() {
+    let h = home();
+    let r = rt();
+    let good = h.join("good.mrpack");
+    make_zip(&good, &[
+        ("modrinth.index.json", json!({ "formatVersion": 1, "game": "minecraft", "name": "Testpack", "versionId": "1", "files": [], "dependencies": { "minecraft": "1.21.11", "fabric-loader": "0.17.3" } }).to_string()),
+        ("overrides/config/test.txt", "hallo".into()),
+        ("client-overrides/options.txt", "fov:0.5".into()),
+    ]);
+    let p = r.block_on(content::import_mrpack(&good, &noop(), None)).unwrap();
+    assert_eq!(p.loader, "fabric");
+    assert_eq!(p.loader_version.as_deref(), Some("0.17.3"));
+    assert_eq!(std::fs::read_to_string(profiles::game_dir(&p).join("config/test.txt")).unwrap(), "hallo");
+    assert!(profiles::game_dir(&p).join("options.txt").exists());
+
+    let forge = h.join("forge.mrpack");
+    make_zip(&forge, &[("modrinth.index.json", json!({ "name": "F", "files": [], "dependencies": { "minecraft": "1.20.1", "forge": "47" } }).to_string())]);
+    assert!(r.block_on(content::import_mrpack(&forge, &noop(), None)).unwrap_err().message.contains("Fabric"));
+
+    let evil = h.join("evil.mrpack");
+    make_zip(&evil, &[("modrinth.index.json", json!({ "name": "Boese", "files": [{ "path": "../../boese.jar", "downloads": ["https://cdn.modrinth.com/x"], "hashes": {} }], "dependencies": { "minecraft": "1.21.11" } }).to_string())]);
+    let err = r.block_on(content::import_mrpack(&evil, &noop(), None)).unwrap_err();
+    assert!(err.message.contains("Unsicherer Pfad"), "{}", err.message);
+    assert!(!profiles::list().iter().any(|x| x.name == "Boese"), "fehlgeschlagener Import wird entfernt");
+
+    let host = h.join("host.mrpack");
+    make_zip(&host, &[("modrinth.index.json", json!({ "name": "Host", "files": [{ "path": "mods/a.jar", "downloads": ["https://boese.example/a.jar"], "hashes": {} }], "dependencies": { "minecraft": "1.21.11" } }).to_string())]);
+    assert!(r.block_on(content::import_mrpack(&host, &noop(), None)).unwrap_err().message.contains("nicht erlaubt"));
+}
+
+#[test]
+fn accounts_wechseln() {
+    home();
+    accounts::test_upsert("u1", "Erster").unwrap();
+    let l = accounts::test_upsert("u2", "Zweiter").unwrap();
+    assert_eq!(l["accounts"].as_array().unwrap().len(), 2);
+    assert_eq!(l["selected"], "u2");
+    assert!(!l.to_string().contains("\"rt\""), "Tokens gehen nicht an die Oberfläche");
+    assert_eq!(accounts::select("u1").unwrap()["selected"], "u1");
+    assert_eq!(accounts::remove("u1").unwrap()["selected"], "u2");
+    let a = rt().block_on(accounts::get_launch_auth("")).unwrap();
+    assert_eq!(a.access_token, "mc");
+}
+
+#[test]
+fn microsoft_weiterleitung() {
+    let pk = auth::create_pkce();
+    assert_eq!(auth::parse_redirect(&format!("{}?code=x&state={}", auth::REDIRECT_URI, pk.state), &pk), Some(auth::Redirect::Code("x".into())));
+    assert!(matches!(auth::parse_redirect(&format!("{}?code=x&state=falsch", auth::REDIRECT_URI), &pk), Some(auth::Redirect::Failed(_))));
+    assert_eq!(auth::parse_redirect("https://login.live.com/irgendwas", &pk), None);
+}
+
+#[test]
+fn zusatzargumente() {
+    assert_eq!(split_args("-Xss2M \"-Dpfad=C:\\Program Files\" '-Da=b c'"), vec!["-Xss2M", "-Dpfad=C:\\Program Files", "-Da=b c"]);
+    assert!(split_args("").is_empty());
+}
+
+#[test]
+fn sprache_weitergeben() {
+    home();
+    let p = profiles::create(&json!({ "name": "Sprache", "mcVersion": "1.21.11", "loader": "fabric" })).unwrap();
+    let dir = profiles::game_dir(&p);
+    let lang = || std::fs::read_to_string(dir.join("config/bananeclient-language.txt")).unwrap();
+    let opts = || std::fs::read_to_string(dir.join("options.txt")).unwrap();
+    content::write_language(&p, "en", "en_us", true).unwrap();
+    assert_eq!(lang().trim(), "en");
+    assert_eq!(opts(), "lang:en_us\n");
+    std::fs::write(dir.join("options.txt"), "version:4440\nlang:de_de\nfov:0.0\n").unwrap();
+    content::write_language(&p, "en", "en_us", true).unwrap();
+    assert_eq!(opts(), "version:4440\nlang:en_us\nfov:0.0\n");
+    content::write_language(&p, "de", "de_de", false).unwrap();
+    assert!(opts().contains("lang:en_us"));
+    assert_eq!(lang().trim(), "de");
+}
+
+// ---------- Skins ----------
+fn skin_png(w: u32, h: u32, slim: bool) -> Vec<u8> {
+    let mut px = vec![200u8; (w * h * 4) as usize];
+    if slim && h == 64 {
+        for y in 20..32 {
+            for x in 52..56 {
+                px[((y * w + x) * 4 + 3) as usize] = 0;
+            }
+        }
+    }
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, w, h);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        enc.write_header().unwrap().write_image_data(&px).unwrap();
+    }
+    out
+}
+
+#[test]
+fn skin_check_and_arm_width() {
+    assert_eq!(skins::inspect(&skin_png(64, 64, false)).unwrap(), (64, 64, false));
+    assert_eq!(skins::inspect(&skin_png(64, 64, true)).unwrap(), (64, 64, true));
+    assert_eq!(skins::inspect(&skin_png(64, 32, false)).unwrap(), (64, 32, false));
+    assert!(skins::inspect(&skin_png(32, 32, false)).unwrap_err().message.contains("64×64"));
+    assert!(skins::inspect(b"GIF89a").is_err());
+}
+
+#[test]
+fn skin_library_roundtrip() {
+    home();
+    let a = skins::add_bytes(&skin_png(64, 64, true), "  Banane\n", "auto").unwrap();
+    assert_eq!(a["variant"], "slim");
+    assert_eq!(a["name"], "Banane");
+    assert!(a["data"].as_str().unwrap().starts_with("data:image/png;base64,"));
+    let id = a["id"].as_str().unwrap().to_string();
+    let b = skins::add_bytes(&skin_png(64, 64, false), "", "slim").unwrap();
+    assert_eq!(b["variant"], "slim", "ausdrückliche Wahl gewinnt");
+    assert_eq!(b["name"], "Neuer Skin");
+    let u = skins::update(&id, Some("Süße Banane"), Some("classic")).unwrap();
+    assert_eq!(u["name"], "Süße Banane");
+    assert_eq!(u["variant"], "classic");
+    assert!(skins::update(&id, None, Some("riesig")).is_err());
+    let ids: Vec<String> = skins::list(None).as_array().unwrap().iter().map(|s| s["id"].as_str().unwrap().to_string()).collect();
+    assert!(ids.contains(&id));
+    skins::remove(&id).unwrap();
+    assert!(!skins::list(None).as_array().unwrap().iter().any(|s| s["id"] == id.as_str()));
+}
+
+#[test]
+fn skin_textures_and_names() {
+    let tex = json!({ "textures": { "SKIN": { "url": "http://textures.minecraft.net/texture/abc123", "metadata": { "model": "slim" } } } });
+    let value = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, tex.to_string());
+    let prof = json!({ "id": "x", "properties": [{ "name": "textures", "value": value }] });
+    assert_eq!(skins::parse_textures_property(&prof), Some(("http://textures.minecraft.net/texture/abc123".into(), true)));
+    assert_eq!(skins::parse_textures_property(&json!({ "properties": [] })), None);
+    assert_eq!(skins::texture_url("http://textures.minecraft.net/texture/abc").as_deref(), Some("https://textures.minecraft.net/texture/abc"));
+    assert_eq!(skins::texture_url("https://example.com/texture/abc"), None);
+    assert!(skins::valid_player_name("Lenny_kennt1"));
+    assert!(!skins::valid_player_name("a/b"));
+    assert!(!skins::valid_player_name("viel_zu_langer_name_hier"));
+}

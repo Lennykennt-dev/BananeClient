@@ -1,0 +1,44 @@
+# Prüft bei jedem Hochladen, ob beide Mods und der Launcher noch bauen.
+name: Prüfen
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  mod:
+    name: Mod ${{ matrix.dir }}
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        dir: [mod, mod-26.4]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - working-directory: ${{ matrix.dir }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build
+  launcher:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Systempakete für Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: launcher/src-tauri
+      - working-directory: launcher
+        run: |
+          npm ci
+          npm test
+          cargo check --manifest-path downloader/src-tauri/Cargo.toml

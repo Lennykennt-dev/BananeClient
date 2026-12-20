@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Banane Client</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <svg class="banana" viewBox="0 0 300 300" aria-hidden="true">
+      <path d="M214 46C268 116 250 222 150 256 112 268 74 262 52 244c-2-8 6-14 14-13 52-5 92-35 106-81 12-38 8-70-4-94-2-12 36-22 46-10z" fill="#ffd93b" stroke="#5b3a1e" stroke-width="9" stroke-linejoin="round"/>
+      <path d="M182 30q6-14 22-10l6 22q-12 6-24 2z" fill="#7a5230" stroke="#5b3a1e" stroke-width="7" stroke-linejoin="round"/>
+      <ellipse cx="56" cy="240" rx="10" ry="8" fill="#7a5230"/>
+      <ellipse cx="192" cy="140" rx="9" ry="12" fill="#3b2414"/><circle cx="195" cy="135" r="3.6" fill="#fff"/>
+      <ellipse cx="222" cy="132" rx="9" ry="12" fill="#3b2414"/><circle cx="225" cy="127" r="3.6" fill="#fff"/>
+      <ellipse cx="180" cy="162" rx="10" ry="6" fill="#ff8fab" opacity=".75"/><ellipse cx="236" cy="152" rx="10" ry="6" fill="#ff8fab" opacity=".75"/>
+      <path d="M198 160q12 12 24-2" fill="none" stroke="#3b2414" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <h1 id="title">Banane Client wird geladen</h1>
+    <p id="status">Verbinde mit GitHub …</p>
+    <div class="bar" role="progressbar" aria-labelledby="title" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div>
+    <button id="retry" hidden>Nochmal versuchen</button>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+# Banane Client: baut beide Mods, den Rust-Launcher (Tauri) und den Downloader
+# und veröffentlicht alles als GitHub-Release.
+# Start: Reiter "Actions" -> "Banane Client veröffentlichen" -> "Run workflow".
+# Die Versionsnummer kommt aus launcher/package.json ("version"). Für ein Update dort erhöhen.
+name: Banane Client veröffentlichen
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mod:
+    name: Mod für ${{ matrix.mc }} bauen
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - mc: '1.21.11'
+            dir: mod
+          - mc: '26.4'
+            dir: mod-26.4
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: Mod bauen
+        working-directory: ${{ matrix.dir }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build
+          cp "$(ls build/libs/bananeclient-*.jar | grep -v sources | head -n 1)" "../bananeclient-${{ matrix.mc }}.jar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mod-${{ matrix.mc }}
+          path: bananeclient-${{ matrix.mc }}.jar
+
+  launcher:
+    name: Launcher, Setup und Downloader bauen
+    needs: mod
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mod-*
+          merge-multiple: true
+          path: launcher/resources
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            launcher/src-tauri
+            launcher/downloader/src-tauri
+      - name: Abhängigkeiten installieren und testen
+        working-directory: launcher
+        run: |
+          npm ci
+          npm test
+      - name: Vorgaben eintragen (Azure-App-ID, CurseForge-Schlüssel)
+        working-directory: launcher
+        shell: bash
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: |
+          node -e "require('fs').writeFileSync('build-config.json', JSON.stringify({ azureClientId: process.env.AZURE_CLIENT_ID || '', curseforgeApiKey: process.env.CURSEFORGE_API_KEY || '' }, null, 2))"
+      - name: Launcher-Setup bauen
+        working-directory: launcher
+        run: npx tauri build --bundles nsis
+      - name: Downloader bauen
+        working-directory: launcher
+        env:
+          BANANE_REPO: ${{ github.repository }}
+        run: npm run build:downloader
+      - name: Als Release veröffentlichen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./launcher/package.json').version")
+          mkdir out
+          cp launcher/src-tauri/target/release/bundle/nsis/*-setup.exe out/BananeClient-Setup.exe
+          cp launcher/downloader/src-tauri/target/release/BananeClient-Downloader.exe out/BananeClient-Downloader.exe
+          cp launcher/resources/bananeclient-*.jar out/
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release upload "v$VERSION" out/* --clobber
+          else
+            gh release create "v$VERSION" out/* --title "Banane Client $VERSION" --notes "Lade **BananeClient-Downloader.exe** herunter und starte sie. Ohne Internet beim Installieren: **BananeClient-Setup.exe**."
+          fi

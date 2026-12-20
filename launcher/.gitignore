@@ -1,0 +1,7 @@
+node_modules/
+dist/
+resources/*.jar
+src-tauri/target/
+src-tauri/gen/
+downloader/src-tauri/target/
+downloader/src-tauri/gen/

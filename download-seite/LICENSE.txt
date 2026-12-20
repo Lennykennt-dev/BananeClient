@@ -1,0 +1,51 @@
+Banane Client – Lizenzbedingungen (proprietäre Lizenz)
+====================================================
+
+Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten.
+
+Diese Bedingungen gelten für die gesamte Software "Banane Client" (Fabric-Mod, Launcher,
+Downloader/Installer und Download-Seite) einschließlich Quellcode, Grafiken und Texten
+("die Software"). Inhaber aller Rechte ist Lennykennt ("der Rechteinhaber").
+
+1. Erlaubte Nutzung
+   Du darfst veröffentlichte, unveränderte Programmversionen der Software herunterladen,
+   installieren und für private Zwecke verwenden.
+
+2. Verbote
+   Ohne vorherige schriftliche Erlaubnis des Rechteinhabers ist es NICHT erlaubt,
+   a) die Software oder ihren Quellcode zu verändern, zu bearbeiten oder zu übersetzen,
+   b) Teile der Software in andere Projekte zu übernehmen,
+   c) den Quellcode weiterzugeben, zu veröffentlichen oder hochzuladen,
+   d) die Software zu verkaufen, zu vermieten oder unterzulizenzieren,
+   e) veränderte Fassungen zu verbreiten oder als eigene auszugeben,
+   f) Urheberrechts-, Marken- oder Lizenzhinweise zu entfernen,
+   g) die Software zu dekompilieren oder zurückzuentwickeln, soweit das Gesetz
+      dies nicht ausdrücklich erlaubt.
+
+3. Erlaubnisse
+   Erlaubnisse nach Ziffer 2 erteilt ausschließlich der Rechteinhaber, und zwar
+   schriftlich (z. B. per E-Mail oder Nachricht) an namentlich genannte Personen.
+   Eine Erlaubnis gilt nur für den genannten Umfang, ist nicht übertragbar und kann
+   jederzeit widerrufen werden. Wer den Quellcode vom Rechteinhaber erhält, darf ihn
+   nur im Rahmen dieser Erlaubnis nutzen.
+
+4. Bestandteile Dritter
+   Die Software enthält oder nutzt Bestandteile Dritter, für die deren eigene Lizenzen
+   gelten und die von diesen Bedingungen unberührt bleiben, unter anderem:
+   Tauri und die Rust-Bibliotheken des Launchers (MIT/Apache 2.0), Lucide Icons (ISC),
+   Schriften Fredoka und Nunito (SIL Open Font License 1.1), Gradle Wrapper
+   (Apache 2.0), Fabric Loader und Fabric API (Apache 2.0), VulkanMod (wird nur auf
+   Wunsch von Modrinth geladen und nicht mitgeliefert).
+
+5. Minecraft
+   KEIN OFFIZIELLES MINECRAFT-PRODUKT. NICHT VON MOJANG ODER MICROSOFT GENEHMIGT ODER
+   MIT IHNEN VERBUNDEN. Minecraft ist eine Marke von Mojang Synergies AB. Für das Spiel
+   gelten die Minecraft-Nutzungsbedingungen (EULA). Die Software enthält keine Dateien
+   von Minecraft; diese werden von den offiziellen Servern von Mojang geladen.
+
+6. Haftung
+   Die Software wird ohne Gewähr bereitgestellt. Der Rechteinhaber haftet nur bei
+   Vorsatz und grober Fahrlässigkeit sowie nach zwingenden gesetzlichen Vorschriften.
+
+7. Verstöße
+   Bei Verstößen erlischt das Nutzungsrecht sofort. Weitere Ansprüche bleiben vorbehalten.

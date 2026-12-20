@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Logs</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="logs.css">
+</head>
+<body class="logs-body">
+  <header class="log-head">
+    <div class="row log-title"><span id="status-dot" class="state-dot"></span><b id="title">Logs</b><span class="muted small" id="status"></span></div>
+    <div class="row log-tools">
+      <div class="search">
+        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        <input class="input" id="filter" placeholder="Logs filtern" aria-label="Logs filtern">
+      </div>
+      <div class="segmented" id="levels">
+        <button class="on" data-level="all">Alles</button><button data-level="warn">Warnungen</button><button data-level="error">Fehler</button>
+      </div>
+    </div>
+  </header>
+  <main class="log-wrap" id="wrap"><div id="log" class="log" role="log" aria-live="off"></div></main>
+  <footer class="log-foot">
+    <label class="row small muted"><label class="switch"><input type="checkbox" id="autoscroll" checked><span></span></label>Automatisch scrollen</label>
+    <span class="muted small" id="count"></span>
+    <span class="grow"></span>
+    <button class="btn sm" id="copy">Kopieren</button>
+    <button class="btn sm" id="folder">Log-Ordner</button>
+    <button class="btn sm danger" id="kill">Spiel beenden</button>
+  </footer>
+  <script src="../shared/i18n.js"></script>
+  <script src="dom-i18n.js"></script>
+  <script src="bridge.js"></script>
+  <script src="logs.js"></script>
+</body>
+</html>

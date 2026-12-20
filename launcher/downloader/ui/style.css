@@ -1,0 +1,24 @@
+/* Banane Client Downloader – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. */
+@font-face { font-family: 'Fredoka'; src: url('fonts/fredoka-latin-wght-normal.woff2') format('woff2'); font-weight: 300 700; }
+@font-face { font-family: 'Nunito'; src: url('fonts/nunito-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; place-items: center; color: #3b2414; user-select: none; overflow: hidden;
+  background: radial-gradient(360px 220px at 90% 0%, rgba(255, 143, 171, 0.28), transparent 70%), linear-gradient(180deg, #fff8da, #fff2c0);
+  font: 600 14px/1.5 'Nunito', system-ui, sans-serif; }
+main { width: 340px; text-align: center; }
+.banana { width: 86px; height: 86px; transform-origin: 50% 90%; animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: rotate(-6deg); } 50% { transform: translateY(-6px) rotate(6deg); } }
+h1 { font: 600 22px 'Fredoka', sans-serif; margin: 6px 0 2px; color: #5b3a1e; }
+p { margin: 0 0 16px; color: #8a6443; min-height: 21px; }
+.bar { height: 16px; border-radius: 99px; background: #f6e3a4; border: 2px solid #5b3a1e; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: repeating-linear-gradient(-45deg, #ffd93b 0 10px, #ffe15c 10px 20px); background-size: 28px 100%; transition: width 0.2s ease; animation: stripes 0.8s linear infinite; }
+.bar.wait i { width: 30% !important; animation: stripes 0.8s linear infinite, wait 1.2s ease-in-out infinite alternate; }
+@keyframes stripes { to { background-position: 28px 0; } }
+@keyframes wait { from { margin-left: 0; } to { margin-left: 70%; } }
+.bar.error { border-color: #d9434f; }
+.bar.error i { background: #ff8fab; animation: none; }
+button { margin-top: 16px; font: 600 15px 'Fredoka', sans-serif; color: #5b3a1e; background: #ffd93b; border: 2px solid #5b3a1e; border-radius: 14px; padding: 8px 20px; box-shadow: 0 4px 0 #5b3a1e; cursor: pointer; }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 #5b3a1e; }
+button:focus-visible { outline: 3px solid #ff8fab; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .banana, .bar i { animation: none !important; } }

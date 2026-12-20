@@ -1,0 +1,18 @@
+{
+  "name": "bananeclient-launcher",
+  "productName": "Banane Client Launcher",
+  "version": "1.0.0",
+  "description": "Minecraft-Launcher in Rust (Tauri) mit Profilen, Modrinth/CurseForge, Microsoft-Login und VulkanMod",
+  "author": "Lennykennt",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "private": true,
+  "scripts": {
+    "start": "tauri dev",
+    "build": "tauri build",
+    "build:downloader": "cd downloader && tauri build",
+    "test": "node --test test/i18n.test.js && cargo test --manifest-path src-tauri/Cargo.toml"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

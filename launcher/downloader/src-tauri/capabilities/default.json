@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Rechte für das Downloader-Fenster",
+  "windows": ["main"],
+  "permissions": ["core:event:default"]
+}
