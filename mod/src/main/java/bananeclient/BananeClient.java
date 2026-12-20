@@ -3,6 +3,7 @@ package bananeclient;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import bananeclient.gui.ClientGui;
+import bananeclient.modules.EffectStatusModule;
 import bananeclient.modules.FreecamModule;
 import bananeclient.gui.WaypointEditScreen;
 import bananeclient.gui.WaypointListScreen;
@@ -110,7 +111,17 @@ public class BananeClient implements ClientModInitializer {
 	}
 
 	private static void wrapVanilla(Identifier id, VanillaMovable.Kind kind) {
-		HudElementRegistry.replaceElement(id, original -> (g, t) -> renderMoved(VANILLA[kind.ordinal()], original, g, t));
+		HudElement extra = kind == VanillaMovable.Kind.EFFECTS ? (g, t) -> EffectStatusModule.render(g) : null;
+		HudElementRegistry.replaceElement(id, original -> (g, t) -> renderMoved(VANILLA[kind.ordinal()], withExtra(original, extra), g, t));
+	}
+
+	/** Zeichnet nach dem Vanilla-Element noch etwas Eigenes in derselben Verschiebung (z. B. Effekt-Restzeiten). */
+	private static HudElement withExtra(HudElement original, HudElement extra) {
+		if (extra == null) return original;
+		return (g, t) -> {
+			original.render(g, t);
+			extra.render(g, t);
+		};
 	}
 
 	private static void renderMoved(VanillaMovable m, HudElement original, GuiGraphics g, DeltaTracker t) {

@@ -190,10 +190,17 @@ alle Felder; die Leertaste springt ins nächste Feld, und `~` steht für deine P
 Oberwelt-Wegpunkte werden im Nether umgerechnet angezeigt (und umgekehrt). Das Modul *Todespunkt* setzt
 beim Sterben automatisch einen Wegpunkt „Tod“.
 
+**Rüstungsleiste:** zeigt deine Rüstung in vier Feldern direkt neben der Hotbar, im gleichen Stil wie die Hotbar.
+Wird ein Teil fast kaputt, blinkt das Feld rot. Mit Rechtsklick auf das Modul stellst du Seite (links/rechts),
+Abstand, Haltbarkeit als Zahl und die Warnschwelle ein.
+
+**Effekt-Status:** Auf den Effektsymbolen oben rechts stehen Restzeit und Stufe (z. B. „1:30“ und „II“).
+Kurz vor Ende wird die Zeit rot. Einstellbar per Rechtsklick auf *Effekt-Status* (Kategorie HUD).
+
 **Fullbright und Freecam:** *Fullbright* (Kategorie Gameplay) macht alles hell, auch nachts und in Höhlen;
 beim Ausschalten kommt deine eigene Helligkeit zurück. *Freecam* (Taste **F4**) löst die Kamera von deiner
 Figur: Bewegen mit W/A/S/D, Leertaste hoch, Schleichen runter, Sprinten schneller. Deine Figur bleibt
-stehen. Im Einzelspieler geht Freecam immer. Auf Servern musst du im Modul (Rechtsklick)
+stehen und schaut weiter in dieselbe Richtung. Im Einzelspieler geht Freecam immer. Auf Servern musst du im Modul (Rechtsklick)
 „Auch auf Servern“ einschalten. Nutze sie dort nur, wenn der Server es erlaubt: viele Server verbieten
 Freecam, weil man damit in fremde Basen schauen kann. Frag im Zweifel ein Teammitglied.
 

@@ -3,7 +3,8 @@
 	"package": "bananeclient.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"OptionInstanceAccessor"
+		"OptionInstanceAccessor",
+		"EntityTurnMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

@@ -9,6 +9,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 
@@ -27,6 +28,8 @@ public class FreecamModule extends Module {
 	private ClientInput dummyInput;
 	private CameraType savedType;
 	private ClientLevel level;
+	/** Wird true, sobald die Mausbewegung direkt an die Kamera geht (EntityTurnMixin). */
+	private static boolean turnHooked;
 
 	public FreecamModule() {
 		super("Freecam", "Kamera frei bewegen, z. B. um Gebautes anzuschauen (Taste F4)", Category.GAMEPLAY);
@@ -132,9 +135,23 @@ public class FreecamModule extends Module {
 		return mc.hasSingleplayerServer() || servers.bool();
 	}
 
-	/** Jedes Bild: Die Kamera schaut dorthin, wohin du die Maus bewegst. */
+	/**
+	 * Mausbewegung: Waehrend Freecam dreht sich nur die Kamera, deine Figur schaut weiter in dieselbe
+	 * Richtung. Gibt true zurueck, wenn die Drehung uebernommen wurde (dann dreht sich die Figur nicht).
+	 */
+	public static boolean turn(Entity entity, double yaw, double pitch) {
+		if (instance == null || instance.cam == null || entity != mc.player) return false;
+		turnHooked = true;
+		instance.cam.turn(yaw, pitch);
+		instance.fixHead();
+		return true;
+	}
+
+	/** Jedes Bild (Ersatzweg, falls der Maus-Haken fehlt): Kamera schaut wie die Figur. */
 	public static void frame() {
-		if (instance != null && instance.cam != null && mc.player != null) instance.syncRotation();
+		if (instance == null || instance.cam == null || mc.player == null) return;
+		if (!turnHooked) instance.syncRotation();
+		instance.fixHead();
 	}
 
 	private void syncRotation() {
@@ -144,5 +161,19 @@ public class FreecamModule extends Module {
 		cam.setXRot(p.getXRot());
 		cam.yRotO = cam.getYRot();
 		cam.xRotO = cam.getXRot();
+		fixHead();
+	}
+
+	/**
+	 * Die Kamera eines Lebewesens schaut in die Richtung seines Kopfes. Der Kopf des Hilfsobjekts wird
+	 * nie von selbst bewegt, darum wird er hier immer auf die Blickrichtung gesetzt
+	 * (sonst wackelt das Bild und die Steuerung wirkt verdreht).
+	 */
+	private void fixHead() {
+		if (cam == null) return;
+		cam.yHeadRot = cam.getYRot();
+		cam.yHeadRotO = cam.yRotO;
+		cam.yBodyRot = cam.getYRot();
+		cam.yBodyRotO = cam.yRotO;
 	}
 }

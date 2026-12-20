@@ -4,6 +4,7 @@ package bananeclient;
 import bananeclient.gui.HudEditorScreen;
 import bananeclient.hud.HudModule;
 import bananeclient.hud.WaypointRenderer;
+import bananeclient.modules.ArmorBarModule;
 import bananeclient.modules.FreecamModule;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -21,6 +22,11 @@ public final class HudRenderer {
 			WaypointRenderer.render(g);
 		} catch (Exception e) {
 			BananeClient.LOG.debug("Wegpunkt-Fehler", e);
+		}
+		try {
+			ArmorBarModule.render(g);
+		} catch (Exception e) {
+			BananeClient.LOG.debug("Rüstungsleisten-Fehler", e);
 		}
 		int sw = g.guiWidth(), sh = g.guiHeight();
 		for (Module m : ModuleManager.all()) {

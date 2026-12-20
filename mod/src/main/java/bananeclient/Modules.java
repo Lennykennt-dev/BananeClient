@@ -17,7 +17,9 @@ import bananeclient.modules.FpsBoostModule;
 import bananeclient.modules.FreecamModule;
 import bananeclient.modules.FullbrightModule;
 import bananeclient.modules.MenuStyleModule;
+import bananeclient.modules.ArmorBarModule;
 import bananeclient.modules.DeathPointModule;
+import bananeclient.modules.EffectStatusModule;
 import bananeclient.modules.ToggleSprintModule;
 import bananeclient.modules.WaypointMarkerModule;
 import bananeclient.modules.ZoomModule;
@@ -62,12 +64,14 @@ public final class Modules {
 		// ---------- HUD ----------
 		ModuleManager.add(new KeystrokesModule(0.005, 0.62).defaultOn());
 		ModuleManager.add(new ArmorModule(0.90, 0.55));
+		ModuleManager.add(new ArmorBarModule().defaultOn());
 		ModuleManager.add(new CompassModule(0.31, 0.06));
 		ModuleManager.add(new CrosshairModule());
 		ModuleManager.add(new MenuStyleModule());
 		ModuleManager.add(new VanillaMovable("Bossleiste", "Bossleiste verschieben, skalieren oder ausblenden", VanillaMovable.Kind.BOSSBAR));
 		ModuleManager.add(new VanillaMovable("Scoreboard", "Scoreboard verschieben, skalieren oder ausblenden", VanillaMovable.Kind.SCOREBOARD));
 		ModuleManager.add(new VanillaMovable("Effektsymbole", "Vanilla-Effektsymbole oben rechts verschieben", VanillaMovable.Kind.EFFECTS));
+		ModuleManager.add(new EffectStatusModule().defaultOn());
 		ModuleManager.add(new VanillaMovable("Actionbar", "Text über der Hotbar verschieben", VanillaMovable.Kind.ACTIONBAR));
 		ModuleManager.add(new VanillaMovable("Titel", "Titel und Untertitel verschieben", VanillaMovable.Kind.TITLE));
 

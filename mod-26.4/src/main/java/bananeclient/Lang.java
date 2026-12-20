@@ -315,7 +315,24 @@ public final class Lang {
 			Map.entry("Auch auf Servern", "On servers too"),
 			Map.entry("Kamera frei bewegen, z. B. um Gebautes anzuschauen (Taste F4)", "Move the camera freely, e.g. to look at your builds (F4 key)"),
 			Map.entry("Freecam auf Servern: im Modul „Auch auf Servern“ einschalten", "Freecam on servers: turn on “On servers too” in the module"),
-			Map.entry("Freecam an – nur nutzen, wenn der Server es erlaubt", "Freecam on – only use it if the server allows it"));
+			Map.entry("Freecam an – nur nutzen, wenn der Server es erlaubt", "Freecam on – only use it if the server allows it"),
+			Map.entry("Haltbarkeit als Zahl", "Durability as number"),
+			Map.entry("Leere Plätze zeigen", "Show empty slots"),
+			Map.entry("Links", "Left"),
+			Map.entry("Punkte", "Points"),
+			Map.entry("Rechts", "Right"),
+			Map.entry("Rüstung neben der Hotbar im Vanilla-Stil", "Armor next to the hotbar in vanilla style"),
+			Map.entry("Rüstungsleiste", "Armor bar"),
+			Map.entry("Schuhe zuerst", "Boots first"),
+			Map.entry("Seite", "Side"),
+			Map.entry("Warnung ab (%)", "Warn at (%)"),
+			Map.entry("Warnung bei wenig Haltbarkeit", "Warn on low durability"),
+			Map.entry("Effekt-Status", "Effect Status"),
+			Map.entry("Restzeit und Stufe auf den Effektsymbolen oben rechts", "Time left and level on the effect icons in the top right"),
+			Map.entry("Restzeit", "Time left"),
+			Map.entry("Stufe", "Level"),
+			Map.entry("Rot kurz vor Ende", "Red shortly before it ends"),
+			Map.entry("Schriftgröße", "Text size"));
 
 	private static boolean english;
 

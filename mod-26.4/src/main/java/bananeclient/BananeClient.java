@@ -3,6 +3,7 @@ package bananeclient;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import bananeclient.gui.ClientGui;
+import bananeclient.modules.EffectStatusModule;
 import bananeclient.modules.FreecamModule;
 import bananeclient.gui.WaypointEditScreen;
 import bananeclient.gui.WaypointListScreen;
@@ -138,6 +139,7 @@ public class BananeClient implements ClientModInitializer {
 	private static void renderMoved(VanillaMovable m, HudElement original, GuiGraphicsExtractor g) {
 		if (m == null || !m.isEnabled()) {
 			original.extractRenderState(g);
+			extra(m, g);
 			return;
 		}
 		// Im Editor zeigt der Editor eine Vorschau an
@@ -149,6 +151,12 @@ public class BananeClient implements ClientModInitializer {
 		g.pose().scale(s, s);
 		g.pose().translate(-p[0], -p[1]);
 		original.extractRenderState(g);
+		extra(m, g);
 		g.pose().popMatrix();
+	}
+
+	/** Eigene Zusaetze direkt nach einem Vanilla-Element, in derselben Verschiebung (z. B. Effekt-Restzeiten). */
+	private static void extra(VanillaMovable m, GuiGraphicsExtractor g) {
+		if (m != null && m.kind == VanillaMovable.Kind.EFFECTS) EffectStatusModule.render(g);
 	}
 }
