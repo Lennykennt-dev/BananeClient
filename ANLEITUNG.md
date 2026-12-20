@@ -178,7 +178,7 @@ GitHub Desktop auf *Commit to main* und *Push origin* und startest dann wieder "
 | Maus kurz auf einer Karte halten | zeigt die ganze Beschreibung |
 | **HUD bearbeiten** (im Menü) | Menü verschwindet, alles frei verschieben; Mausrad = Größe, Rechtsklick = Einstellungen |
 | **C** (halten) | Zoom |
-| **B** | Neuer Wegpunkt (am Block, auf den du schaust, sonst an deiner Position) |
+| **B** | Neuer Wegpunkt genau da, wo du stehst |
 | **N** | Wegpunkt-Liste: suchen, ein-/ausblenden, bearbeiten, löschen |
 | **F4** | Freecam an/aus |
 | `/wp add <Name>`, `/wp del <Name>`, `/wp list`, `/wp clear` | Wegpunkte per Befehl |

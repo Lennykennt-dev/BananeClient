@@ -151,15 +151,11 @@ public final class Waypoints {
 		}
 	}
 
-	/** Neuer Wegpunkt am Block, auf den du schaust (bis 16 Bloecke), sonst an deiner Position. */
+	/** Neuer Wegpunkt genau an deiner Position. */
 	public static Waypoint draft() {
 		Minecraft mc = mc();
+		// Der Wegpunkt kommt genau dorthin, wo du stehst (Block auf Fusshoehe)
 		BlockPos p = mc.player != null ? mc.player.blockPosition() : BlockPos.ZERO;
-		if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
-				&& mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-				&& mc.player != null && hit.getBlockPos().distSqr(mc.player.blockPosition()) <= 16 * 16) {
-			p = hit.getBlockPos().above();
-		}
 		int color = all().size() % (COLORS.length - 1);
 		return new Waypoint(nextName(), p.getX(), p.getY(), p.getZ(), dim(), color);
 	}

@@ -74,7 +74,8 @@ public final class WaypointRenderer {
 		// Zeichnen von fern nach nah, damit nahe Markierungen oben liegen
 		for (int i = labels.size() - 1; i >= 0; i--) {
 			Label l = labels.get(i);
-			if (outline && l.dist < 48) drawBlock(g, l.pos[0] - 0.5, l.pos[1], l.pos[2] - 0.5, Palette.withAlpha(l.wp.argb(), 0xD0));
+			// Wer im Wegpunkt steht, braucht keinen Umriss um sich herum
+			if (outline && l.dist >= 1.5 && l.dist < 48) drawBlock(g, l.pos[0] - 0.5, l.pos[1], l.pos[2] - 0.5, Palette.withAlpha(l.wp.argb(), 0xD0));
 			if (Float.isNaN(l.x)) continue;
 			// ganz nah wird die Beschriftung durchsichtig, damit sie nicht im Weg ist
 			int alpha = l.dist < 2 ? 0x55 : l.dist < 4 ? 0x99 : 0xFF;
@@ -136,24 +137,80 @@ public final class WaypointRenderer {
 	}
 
 	private static final int[][] EDGES = {{0, 1}, {1, 3}, {3, 2}, {2, 0}, {4, 5}, {5, 7}, {7, 6}, {6, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+	private static final double NEAR = 0.1;
 
 	private static void drawBlock(GuiGraphicsExtractor g, double x, double y, double z, int color) {
-		double[][] p = new double[8][];
-		for (int i = 0; i < 8; i++) {
-			p[i] = project(x + (i & 1), y + ((i >> 2) & 1), z + ((i >> 1) & 1));
-			if (p[i] == null) return;
+		for (int[] e : EDGES) {
+			int a = e[0], b = e[1];
+			edge(g, x + (a & 1), y + ((a >> 2) & 1), z + ((a >> 1) & 1),
+					x + (b & 1), y + ((b >> 2) & 1), z + ((b >> 1) & 1), color);
 		}
-		for (int[] e : EDGES) line(g, p[e[0]][0], p[e[0]][1], p[e[1]][0], p[e[1]][1], color);
 	}
 
+	private static double depth(double x, double y, double z) {
+		return (x - cx) * fx + (y - cy) * fy + (z - cz) * fz;
+	}
+
+	/** Eine Kante: Teile hinter der Kamera werden abgeschnitten statt riesig auf den Bildschirm gerechnet. */
+	private static void edge(GuiGraphicsExtractor g, double x0, double y0, double z0, double x1, double y1, double z1, int color) {
+		double d0 = depth(x0, y0, z0), d1 = depth(x1, y1, z1);
+		if (d0 < NEAR && d1 < NEAR) return;
+		if (d0 < NEAR) {
+			double t = (NEAR - d0) / (d1 - d0);
+			x0 += (x1 - x0) * t;
+			y0 += (y1 - y0) * t;
+			z0 += (z1 - z0) * t;
+		} else if (d1 < NEAR) {
+			double t = (NEAR - d1) / (d0 - d1);
+			x1 += (x0 - x1) * t;
+			y1 += (y0 - y1) * t;
+			z1 += (z0 - z1) * t;
+		}
+		double[] a = project(x0, y0, z0), b = project(x1, y1, z1);
+		if (a != null && b != null) line(g, a[0], a[1], b[0], b[1], color);
+	}
+
+	/**
+	 * Linie aus wenigen Rechtecken: Erst auf den Bildschirm zuschneiden, dann gleiche Zeilen/Spalten
+	 * zusammenfassen. So bleiben es hoechstens ein paar hundert Rechtecke, auch ganz nah am Wegpunkt.
+	 */
 	private static void line(GuiGraphicsExtractor g, double x0, double y0, double x1, double y1, int color) {
-		double dx = x1 - x0, dy = y1 - y0;
-		int steps = (int) Math.min(900, Math.max(Math.abs(dx), Math.abs(dy)));
-		if (steps <= 0) return;
-		for (int i = 0; i <= steps; i++) {
-			int x = (int) Math.round(x0 + dx * i / steps), y = (int) Math.round(y0 + dy * i / steps);
-			if (x < -1 || y < -1 || x > sw || y > sh) continue;
-			g.fill(x, y, x + 1, y + 1, color);
+		double dx = x1 - x0, dy = y1 - y0, t0 = 0, t1 = 1;
+		double[] p = {-dx, dx, -dy, dy};
+		double[] q = {x0 + 1, sw + 1 - x0, y0 + 1, sh + 1 - y0};
+		for (int i = 0; i < 4; i++) {
+			if (p[i] == 0) {
+				if (q[i] < 0) return;
+			} else {
+				double r = q[i] / p[i];
+				if (p[i] < 0) {
+					if (r > t1) return;
+					if (r > t0) t0 = r;
+				} else {
+					if (r < t0) return;
+					if (r < t1) t1 = r;
+				}
+			}
+		}
+		double ax = x0 + dx * t0, ay = y0 + dy * t0, bx = x0 + dx * t1, by = y0 + dy * t1;
+		boolean flat = Math.abs(bx - ax) >= Math.abs(by - ay);
+		// Hauptachse u, Nebenachse v
+		double ua = flat ? ax : ay, va = flat ? ay : ax, ub = flat ? bx : by, vb = flat ? by : bx;
+		if (ua > ub) {
+			double s = ua; ua = ub; ub = s;
+			s = va; va = vb; vb = s;
+		}
+		int us = (int) Math.round(ua), ue = (int) Math.round(ub);
+		double slope = ub == ua ? 0 : (vb - va) / (ub - ua);
+		int runStart = us, runV = (int) Math.round(va + slope * (us - ua));
+		for (int u = us + 1; u <= ue + 1; u++) {
+			int v = u <= ue ? (int) Math.round(va + slope * (u - ua)) : Integer.MIN_VALUE;
+			if (v != runV) {
+				if (flat) g.fill(runStart, runV, u, runV + 1, color);
+				else g.fill(runV, runStart, runV + 1, u, color);
+				runStart = u;
+				runV = v;
+			}
 		}
 	}
 
