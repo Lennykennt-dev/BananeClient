@@ -18,4 +18,10 @@ public interface Movable {
 
 	/** Mausrad im Editor (z. B. Groesse aendern). */
 	default void scroll(double amount) {}
+
+	/** Kann im HUD-Editor an Kanten/Ecke in die Laenge gezogen werden? */
+	default boolean resizable() { return false; }
+
+	/** Groesse aendern: edge 1 = rechte Kante (Breite), 2 = untere Kante (Hoehe), 3 = Ecke (Groesse). mx/my = Mausposition. */
+	default void resize(int edge, double mx, double my, int sw, int sh) {}
 }

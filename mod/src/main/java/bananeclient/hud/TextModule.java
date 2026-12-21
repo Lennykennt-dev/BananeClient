@@ -19,6 +19,9 @@ public class TextModule extends HudModule {
 	private final Setting shadow = add(Setting.bool("Textschatten", true));
 	private final Setting showLabel;
 	private final Setting brackets = add(Setting.bool("Klammern", false));
+	private final Setting bold = add(Setting.bool("Fett", false));
+	private final Setting padding = add(Setting.number("Innenabstand", 4, 0, 12, 1));
+	private final Setting lineHeight = add(Setting.number("Zeilenabstand", 10, 8, 18, 1));
 	private List<String[]> cached = List.of();
 
 	public TextModule(String name, String description, Category category, String label, Supplier<String> supplier, double x, double y) {
@@ -64,21 +67,30 @@ public class TextModule extends HudModule {
 		cached = lines(editor);
 		if (cached.isEmpty()) return new int[]{0, 0};
 		int maxW = 0;
-		for (String[] l : cached) maxW = Math.max(maxW, mc.font.width(l[0]) + mc.font.width(l[1]));
-		return new int[]{maxW + 8, cached.size() * 10 + 4};
+		for (String[] l : cached) maxW = Math.max(maxW, mc.font.width(fmt(l[0])) + mc.font.width(fmt(l[1])));
+		int pad = (int) padding.num();
+		return new int[]{maxW + 2 * pad, top() + cached.size() * (int) lineHeight.num() + Math.max(1, pad - 3)};
+	}
+
+	private int top() {
+		return Math.max(0, (int) padding.num() - 1);
+	}
+
+	private String fmt(String s) {
+		return bold.bool() && !s.isEmpty() ? "\u00a7l" + s : s;
 	}
 
 	@Override
 	protected void render(GuiGraphics g, boolean editor) {
 		for (int i = 0; i < cached.size(); i++) {
 			String[] l = cached.get(i);
-			int y = 3 + i * 10;
-			int x = 4;
+			int y = top() + i * (int) lineHeight.num();
+			int x = (int) padding.num();
 			if (!l[0].isEmpty()) {
-				g.drawString(mc.font, l[0], x, y, Palette.get(labelColor.choice(), i), shadow.bool());
-				x += mc.font.width(l[0]);
+				g.drawString(mc.font, fmt(l[0]), x, y, Palette.get(labelColor.choice(), i), shadow.bool());
+				x += mc.font.width(fmt(l[0]));
 			}
-			g.drawString(mc.font, l[1], x, y, Palette.get(color.choice(), i + 3), shadow.bool());
+			g.drawString(mc.font, fmt(l[1]), x, y, Palette.get(color.choice(), i + 3), shadow.bool());
 		}
 	}
 }

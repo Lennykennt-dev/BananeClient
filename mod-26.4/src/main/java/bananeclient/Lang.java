@@ -385,7 +385,22 @@ public final class Lang {
 			Map.entry("Treffer-Sound", "Hit Sound"),
 			Map.entry("Spielt einen Ton, wenn du einen Gegner triffst", "Plays a sound when you hit an opponent"),
 			Map.entry("Lautstärke", "Volume"),
-			Map.entry("Tonhöhe", "Pitch"));
+			Map.entry("Tonhöhe", "Pitch"),
+			Map.entry("Fett", "Bold"),
+			Map.entry("Innenabstand", "Padding"),
+			Map.entry("Zeilenabstand", "Line spacing"),
+			Map.entry("Hitboxen", "Hitboxes"),
+			Map.entry("Zeigt die Hitboxen von Spielern und Mobs (wie F3 + B)", "Shows the hitboxes of players and mobs (like F3 + B)"),
+			Map.entry("Ziehen: verschieben  ·  Rand ziehen: länger/höher  ·  Mausrad: Größe  ·  Rechtsklick: Einstellungen", "Drag: move  ·  Drag edge: wider/taller  ·  Scroll: size  ·  Right-click: settings"),
+			Map.entry("Ausrichtung", "Alignment"),
+			Map.entry("Breite (0 = auto)", "Width (0 = auto)"),
+			Map.entry("Hintergrund-Ton", "Background tone"),
+			Map.entry("Höhe (0 = auto)", "Height (0 = auto)"),
+			Map.entry("Kakao", "Cocoa"),
+			Map.entry("Mitte", "Center"),
+			Map.entry("Rahmen", "Border"),
+			Map.entry("Runde Ecken", "Rounded corners"),
+			Map.entry("Schwarz", "Black"));
 
 	private static boolean english;
 

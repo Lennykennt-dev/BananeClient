@@ -17,11 +17,13 @@ import net.minecraft.network.chat.Component;
 
 /**
  * HUD-Editor: Das Menue ist ausgeblendet, alle aktiven Elemente lassen sich mit der Maus verschieben.
- * Mausrad = Groesse, Rechtsklick = Einstellungen.
+ * Mausrad = Groesse, Rechtsklick = Einstellungen. Griffe am Rand: Breite, Hoehe und Groesse ziehen.
  */
 public class HudEditorScreen extends Screen {
 	private final Screen parent;
-	private Movable dragging, selected;
+	private Movable dragging, selected, resizing;
+	private int resizeEdge;
+	private static final int GRIP = 4;
 	private SettingsPanel panel;
 	private Button doneButton, resetButton;
 
@@ -77,6 +79,7 @@ public class HudEditorScreen extends Screen {
 			boolean sel = m == selected || m == dragging;
 			int frame = sel ? Palette.ACCENT : (m == hovered ? 0xCCFFFFFF : 0x55FFFFFF);
 			Ui.outline(g, r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, frame);
+			if (m.resizable() && (sel || m == hovered || m == resizing)) drawGrips(g, r, edge(m, mx, my));
 			if (sel || m == hovered) {
 				String t = Lang.t(m.module().name);
 				int ty = r[1] - 11 >= 0 ? r[1] - 11 : r[1] + r[3] + 2;
@@ -85,13 +88,47 @@ public class HudEditorScreen extends Screen {
 			}
 		}
 		if (panel == null) {
-			String help = Lang.t("Ziehen: verschieben  ·  Mausrad: Größe  ·  Rechtsklick: Einstellungen  ·  ESC: zurück");
+			String help = Lang.t("Ziehen: verschieben  ·  Rand ziehen: länger/höher  ·  Mausrad: Größe  ·  Rechtsklick: Einstellungen");
 			int hw = this.font.width(help);
 			g.fill(this.width / 2 - hw / 2 - 6, this.height - 46, this.width / 2 + hw / 2 + 6, this.height - 34, 0xAA000000);
 			g.drawCenteredString(this.font, help, this.width / 2, this.height - 44, 0xFFFFFFFF);
 		}
 		super.render(g, mx, my, delta);
 		if (panel != null) panel.render(g, this.font, this.width, this.height, mx, my);
+	}
+
+	/** Griffe: rechts (Breite), unten (Hoehe), Ecke (alles groesser). Der Griff unter der Maus leuchtet. */
+	private void drawGrips(GuiGraphics g, int[] r, int hot) {
+		int x1 = r[0] + r[2], y1 = r[1] + r[3];
+		int cy = r[1] + r[3] / 2, cx = r[0] + r[2] / 2;
+		int c1 = hot == 1 ? 0xFFFFFFFF : Palette.ACCENT, c2 = hot == 2 ? 0xFFFFFFFF : Palette.ACCENT, c3 = hot == 3 ? 0xFFFFFFFF : Palette.ACCENT;
+		g.fill(x1, cy - 4, x1 + 2, cy + 4, c1);
+		g.fill(cx - 4, y1, cx + 4, y1 + 2, c2);
+		g.fill(x1 - 2, y1 - 2, x1 + 3, y1 + 3, 0xFF000000);
+		g.fill(x1 - 1, y1 - 1, x1 + 2, y1 + 2, c3);
+	}
+
+	/** Welcher Griff liegt unter der Maus? 0 = keiner, 1 = rechte Kante, 2 = untere Kante, 3 = Ecke. */
+	private int edge(Movable m, double mx, double my) {
+		if (m == null || !m.resizable()) return 0;
+		int[] r = m.rect(this.width, this.height);
+		int x1 = r[0] + r[2], y1 = r[1] + r[3];
+		boolean nearRight = Math.abs(mx - x1) <= GRIP && my >= r[1] - GRIP && my <= y1 + GRIP;
+		boolean nearBottom = Math.abs(my - y1) <= GRIP && mx >= r[0] - GRIP && mx <= x1 + GRIP;
+		if (nearRight && nearBottom) return 3;
+		if (nearRight) return 1;
+		if (nearBottom) return 2;
+		return 0;
+	}
+
+	/** Griff eines Elements unter der Maus (ausgewaehlte zuerst). */
+	private Movable gripAt(double mx, double my) {
+		if (selected != null && movables().contains(selected) && edge(selected, mx, my) != 0) return selected;
+		List<Movable> list = movables();
+		for (int i = list.size() - 1; i >= 0; i--) {
+			if (edge(list.get(i), mx, my) != 0) return list.get(i);
+		}
+		return null;
 	}
 
 	private Movable at(double mx, double my) {
@@ -113,6 +150,14 @@ public class HudEditorScreen extends Screen {
 			return true;
 		}
 		if (super.mouseClicked(event, doubleClick)) return true;
+		if (event.button() == 0) {
+			Movable grip = gripAt(event.x(), event.y());
+			if (grip != null) {
+				resizing = selected = grip;
+				resizeEdge = edge(grip, event.x(), event.y());
+				return true;
+			}
+		}
 		Movable m = at(event.x(), event.y());
 		if (event.button() == 0) {
 			dragging = selected = m;
@@ -130,6 +175,10 @@ public class HudEditorScreen extends Screen {
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
 		if (panel != null) return panel.drag(this.width, this.height, event.x());
+		if (resizing != null) {
+			resizing.resize(resizeEdge, event.x(), event.y(), this.width, this.height);
+			return true;
+		}
 		if (dragging != null) {
 			dragging.drag(dragX, dragY, this.width, this.height);
 			return true;
@@ -140,8 +189,9 @@ public class HudEditorScreen extends Screen {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		if (panel != null) panel.release();
-		if (dragging != null) {
+		if (dragging != null || resizing != null) {
 			dragging = null;
+			resizing = null;
 			Config.save();
 		}
 		return super.mouseReleased(event);

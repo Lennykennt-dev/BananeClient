@@ -22,6 +22,7 @@ import bananeclient.modules.DeathPointModule;
 import bananeclient.modules.EffectStatusModule;
 import bananeclient.modules.FoodInfoModule;
 import bananeclient.modules.HitSoundModule;
+import bananeclient.modules.HitboxModule;
 import bananeclient.modules.LowHealthModule;
 import bananeclient.modules.LowerModule;
 import bananeclient.modules.ToggleSprintModule;
@@ -87,6 +88,7 @@ public final class Modules {
 		text(Category.PVP, "Trank-Zähler", "Anzahl Wurftränke im Inventar", "Tränke", () -> String.valueOf(PvpStats.count("splash_potion")));
 		ModuleManager.add(new LowHealthModule());
 		ModuleManager.add(new HitSoundModule());
+		ModuleManager.add(new HitboxModule());
 	}
 
 	private static TextModule text(String name, String desc, String label, Supplier<String> supplier) {
