@@ -56,6 +56,7 @@ const NAV = [
   ['discover', 'Entdecken', 'discover'],
   ['skins', 'Skins', 'shirt'],
   ['accounts', 'Accounts', 'users'],
+  ['video', 'Video', 'tv'],
   ['settings', 'Einstellungen', 'settings'],
 ];
 
@@ -838,6 +839,29 @@ async function saveSkinEdit(id) {
 }
 
 // ---------- Einstellungen ----------
+PAGES.video = () => `<div class="page-head"><div><h1>Video</h1><p class="lead">Schau ein YouTube-Video in einem kleinen Fenster oben rechts, das beim Spielen im Vordergrund bleibt.</p></div></div>
+  <div class="settings">
+    <div class="set-row stack"><div class="field"><label for="video-link">YouTube-Link</label>
+      <div class="row"><input class="input" id="video-link" placeholder="https://www.youtube.com/watch?v=…" value="${esc(S.videoLink || '')}" spellcheck="false" autocomplete="off">
+      <button class="btn primary" data-action="video-play">${icon('play', 16)}Abspielen</button>
+      <button class="btn ghost" data-action="video-close">${icon('x', 16)}Schließen</button></div>
+      <span class="hint">Link einfügen mit Strg + V. Das Fenster kannst du verschieben und größer ziehen.</span></div></div>
+    <div class="notice info">${icon('alert', 18)}<div class="grow">Damit das Video über Minecraft bleibt, spiel im Fenster oder maximiert, nicht im Vollbild mit F11. Im Vollbild liegt das Video dahinter.</div></div>
+  </div>`;
+
+async function playVideo() {
+  const input = $('#video-link');
+  const link = input ? input.value.trim() : '';
+  if (!link) { if (input) input.focus(); return; }
+  S.videoLink = link;
+  try {
+    await window.api.call('video:open', link);
+    toast('Video geöffnet', 'ok', 2500);
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
 PAGES.settings = () => {
   const s = S.settings || {};
   const jar = S.info && S.info.clientJar;
@@ -999,6 +1023,8 @@ const ACTIONS = {
   'skins-add-save': () => saveNewSkin(),
   'skins-from-player': () => fromPlayerDialog(),
   'skins-player-save': () => savePlayerSkin(),
+  'video-play': () => playVideo(),
+  'video-close': () => window.api.call('video:close').catch(() => {}),
   'skins-edit': (el) => editSkinDialog(el.dataset.id),
   'skins-edit-save': (el) => saveSkinEdit(el.dataset.id),
   'skins-apply': async (el) => {
@@ -1217,6 +1243,7 @@ document.addEventListener('keydown', (e) => {
     else if (S.menu) { S.menu = false; renderMenu(); }
   }
   if (e.key === 'Enter' && e.target.matches('.profile-card[tabindex]')) e.target.click();
+  if (e.key === 'Enter' && e.target.id === 'video-link') playVideo();
 });
 
 document.addEventListener('input', (e) => {

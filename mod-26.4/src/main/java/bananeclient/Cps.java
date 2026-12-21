@@ -18,7 +18,10 @@ public final class Cps {
 		boolean l = mc.options.keyAttack.isDown();
 		boolean r = mc.options.keyUse.isDown();
 		long now = System.currentTimeMillis();
-		if (l && !leftDown) LEFT.addLast(now);
+		if (l && !leftDown) {
+			LEFT.addLast(now);
+			PvpStats.onLeftClick();
+		}
 		if (r && !rightDown) RIGHT.addLast(now);
 		leftDown = l;
 		rightDown = r;

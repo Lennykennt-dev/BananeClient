@@ -21,6 +21,8 @@ import bananeclient.modules.ArmorBarModule;
 import bananeclient.modules.DeathPointModule;
 import bananeclient.modules.EffectStatusModule;
 import bananeclient.modules.FoodInfoModule;
+import bananeclient.modules.HitSoundModule;
+import bananeclient.modules.LowHealthModule;
 import bananeclient.modules.LowerModule;
 import bananeclient.modules.ToggleSprintModule;
 import bananeclient.modules.WaypointMarkerModule;
@@ -49,11 +51,53 @@ public final class Modules {
 	}
 
 	/** Standardposition: Spalten von links oben nach unten. */
+	/** PvP-Anzeigen: zeigen nur Werte an, die dein Client sowieso kennt (keine Vorteile im Kampf). */
+	private static void pvpModules() {
+		TextModule reach = text(Category.PVP, "Reach-Anzeige", "Wie weit weg du den letzten Gegner getroffen hast", "Reach", null);
+		Setting reset = reach.add(Setting.number("Zurücksetzen nach (Sek.)", 3, 1, 10, 0.5));
+		reach.supply(() -> {
+			if (PvpStats.lastReach < 0 || System.currentTimeMillis() - PvpStats.lastHitAt > reset.num() * 1000) return Lang.t("Kein Treffer");
+			return f("%.2f", PvpStats.lastReach) + " " + Lang.t("Blöcke");
+		});
+
+		text(Category.PVP, "Combo-Zähler", "Treffer hintereinander, ohne selbst getroffen zu werden", "Combo",
+				() -> PvpStats.combo > 0 ? String.valueOf(PvpStats.combo) : "0");
+
+		TextModule enemy = text(Category.PVP, "Gegner-Info", "Name, Leben und Abstand des letzten getroffenen Gegners", "Gegner", null);
+		Setting keep = enemy.add(Setting.number("Anzeigen für (Sek.)", 5, 1, 15, 0.5));
+		enemy.supply(() -> {
+			var t = PvpStats.target;
+			if (t == null || t.isRemoved() || System.currentTimeMillis() - PvpStats.targetAt > keep.num() * 1000) return null;
+			if (!t.isAlive()) return t.getName().getString() + "  \u2620";
+			return f("%s  \u2764 %.1f/%.0f  %.1fm", t.getName().getString(), t.getHealth(), t.getMaxHealth(), mc.player.distanceTo(t));
+		});
+
+		TextModule acc = text(Category.PVP, "Treffsicherheit", "Wie viele deiner Klicks einen Gegner getroffen haben", "Treffer", null);
+		acc.supply(() -> PvpStats.clicks == 0 ? "-" : f("%d%% (%d/%d)", Math.round(100.0 * PvpStats.hits / PvpStats.clicks), PvpStats.hits, PvpStats.clicks));
+
+		text(Category.PVP, "Angriffs-Ladung", "Wie weit dein Schlag aufgeladen ist (100% = volle Stärke)", "Schlag",
+				() -> Math.round(mc.player.getAttackStrengthScale(0f) * 100) + "%");
+		text(Category.PVP, "Totem-Zähler", "Anzahl Totems im Inventar", "Totems", () -> String.valueOf(PvpStats.count("totem_of_undying")));
+		text(Category.PVP, "Goldapfel-Zähler", "Anzahl Goldäpfel im Inventar", "Goldäpfel", () -> String.valueOf(PvpStats.count("golden_apple")));
+		text(Category.PVP, "Perlen-Anzeige", "Enderperlen im Inventar und Wartezeit nach dem Werfen", "Perlen", () -> {
+			int n = PvpStats.count("ender_pearl");
+			long left = PvpStats.pearlReadyAt - System.currentTimeMillis();
+			return left > 0 ? f("%d (%.1fs)", n, left / 1000.0) : String.valueOf(n);
+		});
+		text(Category.PVP, "Trank-Zähler", "Anzahl Wurftränke im Inventar", "Tränke", () -> String.valueOf(PvpStats.count("splash_potion")));
+		ModuleManager.add(new LowHealthModule());
+		ModuleManager.add(new HitSoundModule());
+	}
+
 	private static TextModule text(String name, String desc, String label, Supplier<String> supplier) {
+		return text(Category.INFO, name, desc, label, supplier);
+	}
+
+	private static TextModule text(Category category, String name, String desc, String label, Supplier<String> supplier) {
 		double x = 0.005 + (slot / 10) * 0.16;
 		double y = 0.005 + (slot % 10) * 0.045;
 		slot++;
-		TextModule t = new TextModule(name, desc, Category.INFO, label, supplier, x, y);
+		TextModule t = new TextModule(name, desc, category, label, supplier, x, y);
 		ModuleManager.add(t);
 		return t;
 	}
@@ -75,6 +119,7 @@ public final class Modules {
 		ModuleManager.add(new VanillaMovable("Effektsymbole", "Vanilla-Effektsymbole oben rechts verschieben", VanillaMovable.Kind.EFFECTS));
 		ModuleManager.add(new EffectStatusModule().defaultOn());
 		ModuleManager.add(new FoodInfoModule().defaultOn());
+		pvpModules();
 		ModuleManager.add(new LowerModule().defaultOn());
 		ModuleManager.add(new VanillaMovable("Actionbar", "Text über der Hotbar verschieben", VanillaMovable.Kind.ACTIONBAR));
 		ModuleManager.add(new VanillaMovable("Titel", "Titel und Untertitel verschieben", VanillaMovable.Kind.TITLE));

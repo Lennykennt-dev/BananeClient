@@ -17,7 +17,10 @@ public final class Cps {
 		boolean l = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 		boolean r = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
 		long now = System.currentTimeMillis();
-		if (l && !leftDown) LEFT.addLast(now);
+		if (l && !leftDown) {
+			LEFT.addLast(now);
+			PvpStats.onLeftClick();
+		}
 		if (r && !rightDown) RIGHT.addLast(now);
 		leftDown = l;
 		rightDown = r;

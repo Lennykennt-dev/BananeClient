@@ -16,6 +16,16 @@
   ];
 
   const EN = {
+    // Video
+    "Video": "Video",
+    "Schau ein YouTube-Video in einem kleinen Fenster oben rechts, das beim Spielen im Vordergrund bleibt.": "Watch a YouTube video in a small window in the top right that stays on top while you play.",
+    "YouTube-Link": "YouTube link",
+    "Abspielen": "Play",
+    "Schließen": "Close",
+    "Link einfügen mit Strg + V. Das Fenster kannst du verschieben und größer ziehen.": "Paste the link with Ctrl + V. You can move and resize the window.",
+    "Damit das Video über Minecraft bleibt, spiel im Fenster oder maximiert, nicht im Vollbild mit F11. Im Vollbild liegt das Video dahinter.": "To keep the video on top of Minecraft, play windowed or maximized, not in F11 fullscreen. In fullscreen the video stays behind the game.",
+    "Video geöffnet": "Video opened",
+    "Das ist kein gültiger YouTube-Link": "That is not a valid YouTube link",
     // Skins
     "Skins": "Skins",
     "Breite Arme": "Wide arms",

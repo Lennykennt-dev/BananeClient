@@ -5,7 +5,8 @@ public enum Category {
 	HUD("HUD"),
 	INFO("Info"),
 	GAMEPLAY("Gameplay"),
-	PERFORMANCE("Performance");
+	PERFORMANCE("Performance"),
+	PVP("PvP");
 
 	public final String label;
 

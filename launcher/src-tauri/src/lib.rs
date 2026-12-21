@@ -17,6 +17,7 @@ pub mod rules;
 pub mod skins;
 pub mod store;
 pub mod versions;
+pub mod video;
 
 #[cfg(test)]
 mod tests;
@@ -253,6 +254,34 @@ async fn microsoft_login() -> Res<auth::McAccount> {
     });
     let code = rx.await.map_err(|_| Error::new("Anmeldung abgebrochen"))??;
     auth::finish_login(&client_id, &code, &pkce).await
+}
+
+// ---------- Video-Fenster ----------
+/// Öffnet (oder wiederverwendet) das kleine Video-Fenster oben rechts, immer im Vordergrund.
+fn open_video_window(target: &str) -> Res<()> {
+    let url = url::Url::parse(target).map_err(|e| Error::new(e.to_string()))?;
+    if let Some(w) = app().get_webview_window("video") {
+        w.navigate(url)?;
+        let _ = w.unminimize();
+        let _ = w.show();
+        return Ok(());
+    }
+    let win = WebviewWindowBuilder::new(app(), "video", WebviewUrl::External(url))
+        .title("Banane Video")
+        .inner_size(480.0, 300.0)
+        .min_inner_size(240.0, 160.0)
+        .always_on_top(true)
+        .resizable(true)
+        .focused(false)
+        .build()?;
+    // oben rechts auf dem Bildschirm, auf dem das Fenster gelandet ist
+    if let (Ok(Some(m)), Ok(size)) = (win.current_monitor(), win.outer_size()) {
+        let (mp, ms) = (m.position(), m.size());
+        let x = mp.x + ms.width as i32 - size.width as i32 - 24;
+        let y = mp.y + 48;
+        let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+    }
+    Ok(())
 }
 
 // ---------- Laufende Spiele und Log-Fenster ----------
@@ -752,6 +781,21 @@ async fn dispatch(channel: &str, a: Vec<Value>) -> Res<Value> {
             }
         }
         "shell:openData" => open_path(paths::root())?,
+        "video:open" => {
+            let target = video::watch_url(&arg_s(&a, 0)).ok_or_else(|| Error::new("Das ist kein gültiger YouTube-Link"))?;
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            app().run_on_main_thread(move || {
+                let _ = tx.send(open_video_window(&target));
+            })?;
+            rx.await.map_err(|_| Error::new("Fenster konnte nicht geöffnet werden"))??;
+            json!(true)
+        }
+        "video:close" => {
+            if let Some(w) = app().get_webview_window("video") {
+                let _ = w.destroy();
+            }
+            json!(true)
+        }
         other => crate::bail!("Unbekannter Befehl: {other}"),
     })
 }

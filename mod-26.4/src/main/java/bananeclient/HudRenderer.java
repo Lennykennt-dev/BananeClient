@@ -6,6 +6,7 @@ import bananeclient.hud.HudModule;
 import bananeclient.hud.WaypointRenderer;
 import bananeclient.modules.ArmorBarModule;
 import bananeclient.modules.FoodInfoModule;
+import bananeclient.modules.LowHealthModule;
 import bananeclient.modules.FreecamModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,6 +16,7 @@ public final class HudRenderer {
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		Cps.poll();
+		PvpStats.frame();
 		FreecamModule.frame();
 		if (mc.player == null || mc.level == null || mc.gui.hud.isHidden()) return;
 		if (mc.gui.screen() instanceof HudEditorScreen) return;
@@ -29,6 +31,7 @@ public final class HudRenderer {
 			BananeClient.LOG.debug("Rüstungsleisten-Fehler", e);
 		}
 		FoodInfoModule.render(g);
+		LowHealthModule.render(g);
 		int sw = g.guiWidth(), sh = g.guiHeight();
 		for (Module m : ModuleManager.all()) {
 			if (m instanceof HudModule h && h.isEnabled()) {

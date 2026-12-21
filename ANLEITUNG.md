@@ -194,6 +194,15 @@ beim Sterben automatisch einen Wegpunkt „Tod“.
 Wird ein Teil fast kaputt, blinkt das Feld rot. Mit Rechtsklick auf das Modul stellst du Seite (links/rechts),
 Abstand, Haltbarkeit als Zahl und die Warnschwelle ein.
 
+**PvP** (eigene Kategorie im Menü): *Reach-Anzeige* (wie weit weg du zuletzt getroffen hast, nach 3 Sekunden
+„Kein Treffer“), *Combo-Zähler*, *Gegner-Info* (Name, Leben, Abstand), *Treffsicherheit*, *Angriffs-Ladung*,
+Zähler für *Totems*, *Goldäpfel*, *Perlen* (mit Wartezeit) und *Tränke*, *Wenig-Leben-Warnung* (roter Rand) und
+*Treffer-Sound*. Das sind reine Anzeigen: Sie zeigen nur, was dein Spiel sowieso weiß, und helfen nicht beim Treffen.
+
+**Video-Fenster (Launcher):** Im Launcher unter *Video* einen YouTube-Link einfügen und *Abspielen* drücken. Das Video
+läuft in einem kleinen Fenster oben rechts, das im Vordergrund bleibt. Spiel Minecraft dafür im Fenster oder
+maximiert, nicht im Vollbild (F11), sonst liegt das Video hinter dem Spiel.
+
 **Essens-Info** (wie AppleSkin): Ein goldener Rahmen um die Hunger-Keulen zeigt deine Sättigung. Hältst du
 Essen in der Hand, blinkt an der Hungerleiste, wie viel du dazubekommst. Im Tooltip von Essen stehen Hunger und Sättigung.
 

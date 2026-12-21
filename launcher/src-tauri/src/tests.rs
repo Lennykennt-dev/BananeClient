@@ -445,3 +445,23 @@ fn skin_textures_and_names() {
     assert!(!skins::valid_player_name("a/b"));
     assert!(!skins::valid_player_name("viel_zu_langer_name_hier"));
 }
+
+#[test]
+fn youtube_links_erkennen() {
+    use crate::video::{start_seconds, watch_url, youtube_id};
+    let id = Some("dQw4w9WgXcQ".to_string());
+    assert_eq!(youtube_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), id);
+    assert_eq!(youtube_id("https://youtu.be/dQw4w9WgXcQ?si=abc"), id);
+    assert_eq!(youtube_id("youtube.com/shorts/dQw4w9WgXcQ"), id);
+    assert_eq!(youtube_id("https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ"), id);
+    assert_eq!(youtube_id("https://www.youtube.com/embed/dQw4w9WgXcQ"), id);
+    assert_eq!(youtube_id("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=x"), id);
+    assert_eq!(youtube_id("  https://www.youtube.com/live/dQw4w9WgXcQ  "), id);
+    assert_eq!(youtube_id("https://example.com/watch?v=dQw4w9WgXcQ"), None);
+    assert_eq!(youtube_id("https://www.youtube.com/watch?v=<script>"), None);
+    assert_eq!(youtube_id("hallo"), None);
+    assert_eq!(start_seconds("https://youtu.be/dQw4w9WgXcQ?t=90"), Some(90));
+    assert_eq!(start_seconds("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s"), Some(90));
+    assert_eq!(watch_url("https://youtu.be/dQw4w9WgXcQ?t=42").as_deref(), Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s"));
+    assert_eq!(watch_url("https://youtu.be/dQw4w9WgXcQ").as_deref(), Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+}
