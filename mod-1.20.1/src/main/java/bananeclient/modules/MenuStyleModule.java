@@ -6,14 +6,12 @@ import bananeclient.Module;
 import bananeclient.Palette;
 import bananeclient.Setting;
 
-/** Aussehen des Client-Menues: Transparenz, Unschaerfe und schwebende Bananen. Ausgeschaltet = deckendes Menue. */
+/** Aussehen des Client-Menues: Transparenz und abgedunkelte Welt. Ausgeschaltet = deckendes Menue. Keine Unschaerfe (klarer, geometrischer Stil). */
 public class MenuStyleModule extends Module {
 	private static MenuStyleModule instance;
 
 	private final Setting transparency = add(Setting.number("Transparenz", 55, 0, 90, 5));
-	private final Setting blur = add(Setting.bool("Welt unscharf", false));
 	private final Setting darken = add(Setting.bool("Welt abdunkeln", false));
-	private final Setting stars = add(Setting.bool("Schwebende Bananen", true));
 
 	public MenuStyleModule() {
 		super("Menüstil", "Durchsichtiges Menü, die Welt bleibt sichtbar", Category.HUD);
@@ -36,15 +34,17 @@ public class MenuStyleModule extends Module {
 		return Palette.withAlpha(argb, Math.round(base * opacity()));
 	}
 
+	/** Keine Unschaerfe mehr: Menues bleiben scharf und geometrisch. */
 	public static boolean blur() {
-		return !on() || instance.blur.bool();
+		return false;
 	}
 
 	public static boolean darken() {
 		return on() && instance.darken.bool();
 	}
 
+	/** Keine schwebenden Bananen mehr im Menue (keine organischen Formen). */
 	public static boolean stars() {
-		return !on() || instance.stars.bool();
+		return false;
 	}
 }

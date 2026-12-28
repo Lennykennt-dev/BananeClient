@@ -24,12 +24,12 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Hauptmenue (Rechtsshift): Modulkarten nach Kategorien, Suche, HUD-Editor.
- * Alle Bewegungen sind zeitbasiert animiert und laufen bei jeder Bildrate gleich weich.
+ * Stil: scharf, eckig, praezise. Uebergaenge linear oder mit cubic-bezier(0.4, 0, 0.2, 1) in 180-260 ms,
+ * keine Rundungen, keine Verlaeufe, kein Federn. Bananengelb nur als volle Flaeche oder duenner Rand.
  */
 public class ClientGui extends Screen {
 	private static final int SIDE = 116, CARD_H = 42, GAP = 6, MIN_CARD_W = 132;
-	private static final float OPEN_TIME = 0.24f, CLOSE_TIME = 0.14f;
-	private static final BananaSky STARS = new BananaSky();
+	private static final float OPEN_TIME = 0.24f, CLOSE_TIME = 0.18f, STAGGER = 0.03f;
 	private static final Map<Module, Float> KNOBS = new HashMap<>();
 	private static Category lastFilter;
 
@@ -43,7 +43,8 @@ public class ClientGui extends Screen {
 	private Category filter = lastFilter;
 	private float scroll, scrollTarget;
 	private boolean draggingBar;
-	private float catY = -1;
+	private final Anim.Tween catY = new Anim.Tween(Anim.FAST);
+	private final Anim.Tween scrollAnim = new Anim.Tween(Anim.FAST);
 	private long listChangedAt = System.nanoTime();
 	private String lastQuery = "";
 	private Module hovered;
@@ -130,20 +131,16 @@ public class ClientGui extends Screen {
 
 	// ---------- Animation ----------
 
-	/** 0..1: 1 = ganz offen. Beim Schliessen laeuft der Wert zurueck. */
+	/** 0..1: 1 = ganz offen. Beim Schliessen laeuft der Wert linear zurueck. */
 	private float visibility() {
-		if (closingAt >= 0) return 1f - Anim.easeIn(Anim.since(closingAt) / CLOSE_TIME);
-		return Anim.easeOut(Anim.since(openedAt) / OPEN_TIME);
+		if (closingAt >= 0) return 1f - Anim.clamp01(Anim.since(closingAt) / CLOSE_TIME);
+		return Anim.ease(Anim.since(openedAt) / OPEN_TIME);
 	}
 
+	/** Das Fenster schiebt sich streng geometrisch von oben herein (keine Skalierung, kein Federn). */
 	private void pushWindowTransform(GuiGraphics g) {
-		float v = visibility();
-		float s = 0.94f + 0.06f * v;
-		float pivotX = wx + ww / 2f, pivotY = wy + wh / 2f;
 		g.pose().pushMatrix();
-		g.pose().translate(pivotX, pivotY + (1f - v) * 10f);
-		g.pose().scale(s, s);
-		g.pose().translate(-pivotX, -pivotY);
+		g.pose().translate(0f, Math.round(-(1f - visibility()) * 24f));
 	}
 
 	private boolean interactive() {
@@ -158,9 +155,8 @@ public class ClientGui extends Screen {
 		dt = Math.min(0.1f, (now - lastFrame) / 1_000_000_000f);
 		lastFrame = now;
 
-		if (MenuStyleModule.blur()) super.renderBackground(g, mx, my, delta);
 		if (MenuStyleModule.darken()) g.fill(0, 0, this.width, this.height, Palette.withAlpha(0x000000, Math.round(0x66 * visibility())));
-		// Waehrend die Einstellungen offen sind, nur das (ebenfalls durchsichtige) Einstellungsfenster zeigen
+		// Waehrend die Einstellungen offen sind, nur das Einstellungsfenster zeigen
 		if (panel != null) return;
 
 		boolean active = interactive();
@@ -172,74 +168,68 @@ public class ClientGui extends Screen {
 
 		pushWindowTransform(g);
 
-		// Fenster mit schwebenden Bananen und warmem Schimmer
-		Ui.round(g, wx, wy, wx + ww, wy + wh, MenuStyleModule.surface(Palette.BG), 8);
-		g.enableScissor(wx + 2, wy + 2, wx + ww - 2, wy + wh - 2);
-		g.fillGradient(wx, wy, wx + ww, wy + wh / 2, MenuStyleModule.surface(0x30FFD93B), 0x00000000);
-		g.fillGradient(wx, wy + wh / 2, wx + ww, wy + wh, 0x00000000, MenuStyleModule.surface(0x26FF8FAB));
-		if (MenuStyleModule.stars()) STARS.render(g, wx, wy, wx + ww, wy + wh);
-		g.fill(wx + 2, wy + 2, wx + SIDE, wy + wh - 2, MenuStyleModule.surface(Palette.SIDEBAR));
-		g.disableScissor();
-		Ui.roundOutline(g, wx, wy, wx + ww, wy + wh, 0xFF6B4A2B, 8);
-		g.fill(wx + 10, wy, wx + ww - 10, wy + 1, Palette.withAlpha(Palette.banana(0), 220));
-		g.fill(wx + SIDE, wy + 8, wx + SIDE + 1, wy + wh - 8, Palette.LINE);
+		// Fenster: harte Kanten, flache Flaechen, oben eine feste Bananengelb-Linie
+		Ui.box(g, wx, wy, wx + ww, wy + wh, MenuStyleModule.surface(Palette.BG));
+		Ui.box(g, wx, wy, wx + SIDE, wy + wh, MenuStyleModule.surface(Palette.SIDEBAR));
+		Ui.outline(g, wx, wy, wx + ww, wy + wh, 0xFF5E4428);
+		Ui.box(g, wx, wy, wx + ww, wy + 2, Palette.ACCENT);
+		Ui.box(g, wx + SIDE, wy + 2, wx + SIDE + 1, wy + wh - 1, Palette.LINE);
 
 		drawLogo(g);
 		drawCategories(g, mx, my, active);
 
 		// HUD bearbeiten
-		editHover = Anim.approach(editHover, active && Ui.in(editBtn(), mx, my) ? 1f : 0f, dt, 16f);
+		editHover = Anim.step(editHover, active && Ui.in(editBtn(), mx, my) ? 1f : 0f, dt, Anim.FAST);
 		Ui.button(g, this.font, editBtn(), Lang.t("HUD bearbeiten"), editHover > 0.5f, true);
 		g.drawString(this.font, Lang.t("Linksklick: an/aus"), wx + 10, wy + wh - 56, Palette.MUTED, false);
 		g.drawString(this.font, Lang.t("Rechtsklick: Optionen"), wx + 10, wy + wh - 45, Palette.MUTED, false);
 
 		// Suchleiste mit Lupe
 		boolean searching = search != null && search.isFocused();
-		Ui.round(g, cx, wy + 8, cx + cw, wy + 27, MenuStyleModule.surface(searching ? Palette.CARD_HOVER : Palette.CARD), 6);
-		if (searching) Ui.roundOutline(g, cx, wy + 8, cx + cw, wy + 27, Palette.withAlpha(Palette.CYAN, 140), 6);
-		drawMagnifier(g, cx + 7, wy + 12, searching ? Palette.CYAN : Palette.MUTED);
+		Ui.box(g, cx, wy + 8, cx + cw, wy + 27, MenuStyleModule.surface(searching ? Palette.CARD_HOVER : Palette.CARD));
+		Ui.outline(g, cx, wy + 8, cx + cw, wy + 27, searching ? Palette.ACCENT : 0xFF4A3420);
+		drawMagnifier(g, cx + 7, wy + 12, searching ? Palette.ACCENT : Palette.MUTED);
 
 		drawCards(g, mx, my, active);
 		g.pose().popMatrix();
 	}
 
-	/** Kleine Pixel-Banane als Logo. */
+	/** Logo: geometrisches Zeichen (gelbes Quadrat mit schraeg abgeschnittener Ecke), kein Wackeln. */
 	private void drawLogo(GuiGraphics g) {
 		int px = wx + 10, py = wy + 11;
-		float bob = (float) Math.sin(System.nanoTime() / 400_000_000.0) * 1.2f;
-		g.pose().pushMatrix();
-		g.pose().translate(0f, bob);
-		BananaSky.banana(g, px, py, 2, 255);
-		g.pose().popMatrix();
-		g.drawString(this.font, "Banana Client", wx + 29, wy + 13, Palette.ACCENT, true);
-		g.drawString(this.font, BananeClient.MC_VERSION, wx + 29, wy + 24, Palette.MUTED, false);
+		Ui.box(g, px, py, px + 14, py + 14, Palette.ACCENT);
+		for (int i = 0; i < 5; i++) Ui.box(g, px + 14 - 5 + i, py, px + 14, py + 1 + i, MenuStyleModule.surface(Palette.SIDEBAR));
+		Ui.box(g, px + 4, py + 4, px + 10, py + 10, 0xFF2A1708);
+		g.drawString(this.font, "Banana Client", wx + 29, wy + 11, Palette.ACCENT, false);
+		g.drawString(this.font, BananeClient.MC_VERSION, wx + 29, wy + 22, Palette.MUTED, false);
 	}
 
 	private void drawCategories(GuiGraphics g, int mx, int my, boolean active) {
 		Category[] cats = Category.values();
 		int targetY = category(selectedIndex())[1];
-		catY = catY < 0 ? targetY : Anim.approach(catY, targetY, dt, 18f);
-		// gleitender Auswahl-Marker
+		// Auswahl-Marker gleitet geometrisch (Standardkurve, 180 ms)
 		int[] first = category(0);
-		int y = Math.round(catY);
-		Ui.round(g, first[0], y, first[0] + first[2], y + first[3], MenuStyleModule.surface(Palette.CARD_ON), 6);
-		g.fillGradient(first[0], y + 4, first[0] + 2, y + first[3] - 4, Palette.CYAN, Palette.ACCENT);
+		int y = Math.round(catY.get(targetY));
+		Ui.box(g, first[0], y, first[0] + first[2], y + first[3], MenuStyleModule.surface(Palette.CARD_ON));
+		Ui.box(g, first[0], y, first[0] + 2, y + first[3], Palette.ACCENT);
 
 		for (int i = 0; i <= cats.length; i++) {
 			Category c = i == 0 ? null : cats[i - 1];
 			int[] r = category(i);
 			boolean sel = i == selectedIndex();
-			catHover[i] = Anim.approach(catHover[i], active && !sel && Ui.in(r, mx, my) ? 1f : 0f, dt, 16f);
-			if (catHover[i] > 0.02f) {
-				Ui.round(g, r[0], r[1], r[0] + r[2], r[1] + r[3], Palette.withAlpha(Palette.CARD_HOVER, Math.round(140 * catHover[i])), 6);
+			catHover[i] = Anim.step(catHover[i], active && !sel && Ui.in(r, mx, my) ? 1f : 0f, dt, Anim.FAST);
+			if (catHover[i] > 0f) {
+				// Hover: Flaeche fuellt sich von links nach rechts
+				Ui.box(g, r[0], r[1], r[0] + Math.round(r[2] * Anim.ease(catHover[i])), r[1] + r[3], MenuStyleModule.surface(Palette.CARD_HOVER));
 			}
-			int textColor = sel ? 0xFFFFFFFF : Palette.lerp(0xFFE3CBA6, 0xFFFFFFFF, catHover[i]);
-			int tx = r[0] + 9 + Math.round(catHover[i] * 2f);
+			int textColor = sel || catHover[i] >= 1f ? 0xFFFFFFFF : 0xFFE3CBA6;
+			int tx = r[0] + 9;
 			g.drawString(this.font, Lang.t(c == null ? "Alle Module" : c.label), tx, r[1] + 6, textColor, false);
 			String n = String.valueOf(countOn(c));
 			int nw = this.font.width(n);
-			Ui.round(g, r[0] + r[2] - nw - 12, r[1] + 4, r[0] + r[2] - 4, r[1] + r[3] - 4, sel ? 0x66B88A1E : 0x335E4428, 5);
-			g.drawString(this.font, n, r[0] + r[2] - nw - 8, r[1] + 6, sel ? Palette.CYAN : Palette.MUTED, false);
+			if (sel) Ui.box(g, r[0] + r[2] - nw - 10, r[1] + 4, r[0] + r[2] - 4, r[1] + r[3] - 4, Palette.ACCENT);
+			else Ui.outline(g, r[0] + r[2] - nw - 10, r[1] + 4, r[0] + r[2] - 4, r[1] + r[3] - 4, 0xFF5E4428);
+			g.drawString(this.font, n, r[0] + r[2] - nw - 7, r[1] + 6, sel ? 0xFF2A1708 : Palette.MUTED, false);
 		}
 	}
 
@@ -256,7 +246,8 @@ public class ClientGui extends Screen {
 		List<Module> list = visible();
 		int max = maxScroll(list.size());
 		scrollTarget = Math.max(0, Math.min(scrollTarget, max));
-		scroll = Anim.approach(scroll, scrollTarget, dt, 20f);
+		scroll = draggingBar ? scrollTarget : scrollAnim.get(scrollTarget);
+		if (draggingBar) scrollAnim.snap(scrollTarget);
 		float sinceChange = Anim.since(listChangedAt);
 		boolean inContent = Ui.in(content(), mx, my);
 		Module newHovered = null;
@@ -264,40 +255,35 @@ public class ClientGui extends Screen {
 		g.enableScissor(cx, cy, cx + cw, cy + ch);
 		for (int i = 0; i < list.size(); i++) {
 			int[] r = card(i);
-			// Karten erscheinen nacheinander mit einer kleinen Aufwaertsbewegung
-			float appear = Anim.easeOut((sinceChange - Math.min(i, 14) * 0.022f) / 0.22f);
-			int lift = Math.round((1f - appear) * 10f);
-			r[1] += lift;
+			// Karten erscheinen streng nacheinander, alle 30 ms eine, mit hartem Schnitt
+			if (sinceChange < Math.min(i, 24) * STAGGER) continue;
 			if (r[1] + r[3] < cy || r[1] > cy + ch) continue;
 			Module m = list.get(i);
 			boolean hover = active && inContent && Ui.in(r, mx, my);
 			if (hover) newHovered = m;
-			float h = Anim.approach(hoverAnim.getOrDefault(m, 0f), hover ? 1f : 0f, dt, 16f);
+			float h = Anim.step(hoverAnim.getOrDefault(m, 0f), hover ? 1f : 0f, dt, Anim.FAST);
 			hoverAnim.put(m, h);
-			float knob = Anim.approach(KNOBS.getOrDefault(m, m.isEnabled() ? 1f : 0f), m.isEnabled() ? 1f : 0f, dt, 16f);
+			float knob = Anim.step(KNOBS.getOrDefault(m, m.isEnabled() ? 1f : 0f), m.isEnabled() ? 1f : 0f, dt, Anim.FAST);
 			KNOBS.put(m, knob);
 
-			int base = Palette.lerp(Palette.CARD, Palette.CARD_ON, knob);
-			int bg = Palette.lerp(base, Palette.CARD_HOVER, h * 0.6f);
-			int y = r[1] - Math.round(h);
-			Ui.round(g, r[0], y, r[0] + r[2], y + r[3], MenuStyleModule.surface(bg), 6);
-			if (h > 0.02f) Ui.roundOutline(g, r[0], y, r[0] + r[2], y + r[3], Palette.withAlpha(Palette.lerp(Palette.ACCENT, Palette.CYAN, knob), Math.round(170 * h)), 6);
-			if (knob > 0.02f) {
-				int barH = Math.round((r[3] - 14) * knob);
-				int top = y + (r[3] - barH) / 2;
-				g.fillGradient(r[0] + 1, top, r[0] + 3, top + barH, Palette.CYAN, Palette.ACCENT);
-			}
+			int y = r[1];
+			Ui.box(g, r[0], y, r[0] + r[2], y + r[3], MenuStyleModule.surface(m.isEnabled() ? Palette.CARD_ON : Palette.CARD));
+			// Hover: Flaeche fuellt sich von links, dazu ein duenner gelber Rand
+			if (h > 0f) Ui.box(g, r[0], y, r[0] + Math.round(r[2] * Anim.ease(h)), y + r[3], MenuStyleModule.surface(Palette.CARD_HOVER));
+			Ui.outline(g, r[0], y, r[0] + r[2], y + r[3], h >= 1f ? Palette.ACCENT : 0xFF3E2A1A);
+			// An: volle gelbe Leiste links, waechst linear von oben nach unten
+			if (knob > 0f) Ui.box(g, r[0], y, r[0] + 2, y + Math.round(r[3] * knob), Palette.ACCENT);
 			g.drawString(this.font, this.font.plainSubstrByWidth(Lang.t(m.name), r[2] - 42), r[0] + 10, y + 9, 0xFFFFFFFF, false);
 			String desc = Lang.t(m.description);
 			int descMax = r[2] - (m.settings().isEmpty() ? 18 : 40);
-			g.drawString(this.font, this.font.plainSubstrByWidth(desc, descMax), r[0] + 10, y + 25, Palette.lerp(Palette.MUTED, 0xFFF0DDBE, h * 0.5f), false);
+			g.drawString(this.font, this.font.plainSubstrByWidth(desc, descMax), r[0] + 10, y + 25, h >= 1f ? 0xFFF0DDBE : Palette.MUTED, false);
 			Ui.toggle(g, r[0] + r[2] - 29, y + 8, knob);
 
 			if (!m.settings().isEmpty()) {
 				int[] d = dots(new int[]{r[0], y, r[2], r[3]});
 				boolean overDots = hover && Ui.in(d, mx, my);
-				if (overDots) Ui.round(g, d[0], d[1], d[0] + d[2], d[1] + d[3], 0x66B88A1E, 5);
-				int dc = overDots ? 0xFFFFFFFF : Palette.lerp(Palette.MUTED, 0xFFFFF0D0, h);
+				if (overDots) Ui.box(g, d[0], d[1], d[0] + d[2], d[1] + d[3], Palette.ACCENT);
+				int dc = overDots ? 0xFF2A1708 : h >= 1f ? 0xFFFFF0D0 : Palette.MUTED;
 				for (int k = 0; k < 3; k++) g.fill(d[0] + 4 + k * 4, d[1] + 5, d[0] + 6 + k * 4, d[1] + 7, dc);
 			}
 		}
@@ -308,14 +294,14 @@ public class ClientGui extends Screen {
 			hoveredSince = System.nanoTime();
 		}
 
-		// Scrollleiste (rund, ziehbar)
+		// Scrollleiste (eckig, ziehbar)
 		if (max > 0) {
 			int[] sb = scrollbar();
 			int barH = Math.max(20, ch * ch / (ch + max));
 			int barY = cy + Math.round((ch - barH) * (scroll / max));
 			boolean overBar = active && Ui.in(sb, mx, my);
-			Ui.round(g, sb[0], sb[1], sb[0] + sb[2], sb[1] + sb[3], 0x405E4428, 2);
-			Ui.round(g, sb[0], barY, sb[0] + sb[2], barY + barH, draggingBar || overBar ? 0xFFE9C46A : 0xFF8A6A42, 2);
+			Ui.box(g, sb[0] + 2, sb[1], sb[0] + 3, sb[1] + sb[3], 0x805E4428);
+			Ui.box(g, sb[0], barY, sb[0] + sb[2], barY + barH, draggingBar || overBar ? Palette.ACCENT : 0xFF8A6A42);
 		}
 		if (list.isEmpty()) {
 			g.drawCenteredString(this.font, Lang.t("Keine Module gefunden"), cx + cw / 2, cy + 34, Palette.MUTED);
@@ -349,8 +335,8 @@ public class ClientGui extends Screen {
 		int h = lines.size() * 10 + 8;
 		int x = Math.min(mx + 10, this.width - w - 14), y = Math.min(my + 12, this.height - h - 4);
 		g.nextStratum();
-		Ui.round(g, x, y, x + w + 12, y + h, 0xF22A1B0F, 5);
-		Ui.roundOutline(g, x, y, x + w + 12, y + h, Palette.withAlpha(Palette.ACCENT, 200), 5);
+		Ui.box(g, x, y, x + w + 12, y + h, 0xF22A1B0F);
+		Ui.outline(g, x, y, x + w + 12, y + h, Palette.ACCENT);
 		for (int i = 0; i < lines.size(); i++) g.drawString(this.font, lines.get(i), x + 6, y + 5 + i * 10, 0xFFFFF3DA, false);
 	}
 
@@ -382,6 +368,7 @@ public class ClientGui extends Screen {
 		int barH = Math.max(20, ch * ch / (ch + max));
 		float f = (float) ((my - cy - barH / 2.0) / Math.max(1, ch - barH));
 		scrollTarget = scroll = Anim.clamp01(f) * max;
+		scrollAnim.snap(scrollTarget);
 	}
 
 	@Override

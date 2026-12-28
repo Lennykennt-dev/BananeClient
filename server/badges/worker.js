@@ -9,6 +9,9 @@
  * Zufalls-ID an, dieser Worker fragt Mojang "hat sich <Name> mit dieser ID angemeldet?".
  * Das Zugangs-Token des Owners kommt dabei nie bei diesem Server an.
  *
+ * Falls Mojang Anfragen von Cloudflare ablehnt, geht es auch mit einem Owner-Schluessel:
+ * Secret OWNER_KEY im Worker, derselbe Text im Launcher unter Einstellungen -> Owner-Schluessel.
+ *
  * Einrichtung: siehe ANLEITUNG.md, Abschnitt "Badges". Bindung: D1-Datenbank als "DB".
  */
 
@@ -38,21 +41,55 @@ async function setup(env) {
 }
 
 /** Prueft ueber Mojang, ob sich dieser Spieler gerade mit serverId angemeldet hat. Gibt die UUID zurueck. */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Fragt Mojang (mit kurzen Wiederholungen). Rueckgabe: { id } oder { status } mit Mojangs Antwort-Code. */
 async function verify(name, serverId) {
-  if (!NAME_RE.test(name || '') || !/^[0-9a-f]{16,40}$/.test(serverId || '')) return null;
+  if (!NAME_RE.test(name || '') || !/^[0-9a-f]{16,40}$/.test(serverId || '')) return { status: 400 };
   const url = `https://sessionserver.mojang.com/session/minecraft/hasJoined?username=${encodeURIComponent(name)}&serverId=${serverId}`;
-  const r = await fetch(url);
-  if (r.status !== 200) return null;
-  const p = await r.json();
-  return clean(p.id);
+  let status = 0;
+  for (let i = 0; i < 4; i++) {
+    if (i) await sleep(500);
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': 'BananaClientBadges/1.0', accept: 'application/json' } });
+      status = r.status;
+      if (status === 200) {
+        const p = await r.json();
+        if (p && p.id) return { id: clean(p.id) };
+      }
+      // 204 = Mojang kennt die Anmeldung (noch) nicht -> kurz warten und nochmal fragen
+      if (status !== 204) break;
+    } catch {
+      status = 0;
+    }
+  }
+  return { status };
+}
+
+/** Vergleicht zwei Texte, ohne durch die Laufzeit etwas zu verraten. */
+async function sameText(a, b) {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([crypto.subtle.digest('SHA-256', enc.encode(a)), crypto.subtle.digest('SHA-256', enc.encode(b))]);
+  const u = new Uint8Array(x), v = new Uint8Array(y);
+  let d = 0;
+  for (let i = 0; i < u.length; i++) d |= u[i] ^ v[i];
+  return d === 0;
 }
 
 async function requireOwner(env, b) {
   const owner = clean(env.OWNER_UUID);
   if (!UUID_RE.test(owner)) return { error: json({ error: 'OWNER_UUID ist im Worker nicht eingetragen' }, 500) };
+  // Weg 1: Owner-Schluessel (Secret OWNER_KEY), funktioniert auch, wenn Mojang Cloudflare blockt
+  if (b && typeof b.key === 'string' && b.key.length) {
+    const key = String(env.OWNER_KEY || '');
+    if (key.length < 12) return { error: json({ error: 'OWNER_KEY ist im Worker nicht eingetragen', code: 'nokey' }, 401) };
+    if (!(await sameText(b.key, key))) return { error: json({ error: 'Owner-Schlüssel ist falsch', code: 'badkey' }, 403) };
+    return { owner };
+  }
+  // Weg 2: Mojang-Sitzungsserver
   const who = await verify(b && b.name, b && b.serverId);
-  if (!who) return { error: json({ error: 'Anmeldung bei Mojang fehlgeschlagen' }, 401) };
-  if (who !== owner) return { error: json({ error: 'Nur der Owner darf Badges vergeben' }, 403) };
+  if (!who.id) return { error: json({ error: 'Anmeldung bei Mojang fehlgeschlagen', code: 'mojang', mojangStatus: who.status }, 401) };
+  if (who.id !== owner) return { error: json({ error: 'Nur der Owner darf Badges vergeben' }, 403) };
   return { owner };
 }
 

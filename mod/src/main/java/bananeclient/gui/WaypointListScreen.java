@@ -78,7 +78,7 @@ public class WaypointListScreen extends Screen {
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
 		if (MenuStyleModule.blur()) super.renderBackground(g, mx, my, delta);
 		if (MenuStyleModule.darken()) g.fill(0, 0, this.width, this.height, 0x66000000);
-		Ui.round(g, px(), py(), px() + pw(), py() + ph(), MenuStyleModule.surface(Palette.BG), 8);
+		Ui.box(g, px(), py(), px() + pw(), py() + ph(), MenuStyleModule.surface(Palette.BG));
 		g.drawString(this.font, Lang.t("Wegpunkte"), px() + 12, py() + 11, Palette.TEXT, false);
 		String info = Lang.f("%d in dieser Welt", Waypoints.all().size());
 		g.drawString(this.font, info, px() + pw() - 12 - this.font.width(info), py() + 11, Palette.MUTED, false);
@@ -105,10 +105,10 @@ public class WaypointListScreen extends Screen {
 			if (r[1] + r[3] < a[1] || r[1] > a[1] + a[3]) continue;
 			Waypoint w = list.get(i);
 			boolean hover = Ui.in(r, mx, my) && my >= a[1] && my <= a[1] + a[3];
-			Ui.round(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? Palette.CARD_HOVER : Palette.CARD, 6);
+			Ui.box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? Palette.CARD_HOVER : Palette.CARD);
 			// Farbmarke mit Anfangsbuchstabe
 			int bx = r[0] + 6, by = r[1] + (r[3] - 16) / 2;
-			Ui.round(g, bx, by, bx + 16, by + 16, w.visible ? w.argb() : Palette.withAlpha(w.argb(), 0x66), 5);
+			Ui.box(g, bx, by, bx + 16, by + 16, w.visible ? w.argb() : Palette.withAlpha(w.argb(), 0x66));
 			String ini = w.death ? "✖" : w.initial();
 			g.drawString(this.font, ini, bx + (16 - this.font.width(ini)) / 2 + 1, by + 4, 0xFF2C1C0E, false);
 			int tx = bx + 24;
@@ -127,7 +127,7 @@ public class WaypointListScreen extends Screen {
 		if (max > 0) {
 			int barH = Math.max(18, a[3] * a[3] / (a[3] + max));
 			int barY = a[1] + Math.round((a[3] - barH) * (scroll / max));
-			Ui.round(g, a[0] + a[2] + 3, barY, a[0] + a[2] + 6, barY + barH, 0x80FFF6DC, 1);
+			Ui.box(g, a[0] + a[2] + 3, barY, a[0] + a[2] + 6, barY + barH, 0x80FFF6DC);
 		}
 		Ui.button(g, this.font, doneBtn(), Lang.t("Fertig"), Ui.in(doneBtn(), mx, my), false);
 		Ui.button(g, this.font, newBtn(), "+ " + Lang.t("Neuer Wegpunkt"), Ui.in(newBtn(), mx, my), true);

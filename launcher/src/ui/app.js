@@ -954,7 +954,7 @@ PAGES.badges = () => {
       <code class="mono" data-no-i18n>${esc(acc ? acc.uuid.replace(/-/g, '') : '')}</code></div><button class="btn sm" data-action="nav" data-page="settings">Einstellungen</button></div>`;
   }
   if (B.loading) return head + legend + '<p class="muted">Liste wird geladen …</p>';
-  if (B.error) return head + legend + `<div class="notice">${icon('alert', 18)}<div class="grow">${esc(B.error)}<div class="small muted">Deine UUID für OWNER_UUID: <code class="mono" data-no-i18n>${esc(acc ? acc.uuid.replace(/-/g, '') : '')}</code></div></div><button class="btn sm" data-action="badges-reload">Nochmal laden</button></div>`;
+  if (B.error) return head + legend + `<div class="notice">${icon('alert', 18)}<div class="grow">${esc(B.error)}${/Owner-Schlüssel|OWNER_KEY/.test(B.error) ? `<div class="small muted">Anleitung: ANLEITUNG, Abschnitt Badges, „Owner-Schlüssel“.</div>` : ''}<div class="small muted">Deine UUID für OWNER_UUID: <code class="mono" data-no-i18n>${esc(acc ? acc.uuid.replace(/-/g, '') : '')}</code></div></div><button class="btn sm" data-action="badges-reload">Nochmal laden</button></div>`;
   const list = B.users || [];
   const rows = list.map((u) => `<div class="badge-row card">
       ${badgeChip(u.role)}<b class="grow" data-no-i18n>${esc(u.name || u.uuid)}</b>
@@ -1014,6 +1014,10 @@ PAGES.settings = () => {
     <div class="set-row stack"><div class="field"><label for="st-badge">Badge-Server</label>
       <input class="input" id="st-badge" data-setting="badgeServer" placeholder="https://banana-badges.….workers.dev" value="${esc(s.badgeServer)}" spellcheck="false">
       <span class="hint">${s.badgeFromBuild ? 'Ist in diesem Launcher bereits vorgegeben.' : 'Adresse deines Badge-Servers (Cloudflare Worker, siehe ANLEITUNG). Leer = keine Badges.'}</span></div></div>
+    ${isOwner() ? `<div class="set-row stack"><div class="field"><label for="st-badgekey">Owner-Schlüssel</label>
+      <div class="row"><input class="input" id="st-badgekey" type="password" data-setting="badgeKey" placeholder="Nur für dich, wie ein Passwort" value="${esc(s.badgeKey)}" spellcheck="false" autocomplete="off">
+      <button class="btn icon" type="button" data-action="reveal" data-target="st-badgekey" title="Anzeigen" aria-label="Schlüssel anzeigen">${icon('eye', 16)}</button></div>
+      <span class="hint">Derselbe Text wie das Secret OWNER_KEY im Cloudflare-Worker. Damit vergibst du Badges, auch wenn Mojang die Anmeldung nicht bestätigt. Niemandem zeigen.</span></div></div>` : ''}
     <div class="set-row stack"><div class="field"><label for="st-cf">CurseForge-API-Schlüssel</label>
       <div class="row"><input class="input" id="st-cf" type="password" data-setting="curseforgeApiKey" placeholder="$2a$10$…" value="${esc(s.curseforgeApiKey)}" spellcheck="false">
       <button class="btn icon" type="button" data-action="reveal" data-target="st-cf" title="Anzeigen" aria-label="Schlüssel anzeigen">${icon('eye', 16)}</button></div>

@@ -22,7 +22,7 @@ public final class SettingsPanel {
 	private final long openedAt = System.nanoTime();
 	private final float[] hover = new float[64];
 	private final float[] anim = new float[64];
-	private final float[] sliderVal = new float[64];
+	private final Anim.Tween[] sliderVal = new Anim.Tween[64];
 	private boolean animInit;
 	private long lastFrame = System.nanoTime();
 	private Setting dragging;
@@ -65,24 +65,21 @@ public final class SettingsPanel {
 		if (!animInit) {
 			for (int i = 0; i < n; i++) {
 				anim[i] = target(i);
-				if (i > 0 && module.settings().get(i - 1).type == Setting.Type.NUMBER) sliderVal[i] = (float) module.settings().get(i - 1).fraction();
+				sliderVal[i] = new Anim.Tween(Anim.FAST);
 			}
 			animInit = true;
 		}
-		float open = Anim.easeOut(Anim.since(openedAt) / 0.2f);
+		float open = Anim.ease(Anim.since(openedAt) / Anim.SLOW);
 
 		g.nextStratum();
 		g.fill(0, 0, sw, sh, MenuStyleModule.surface(Palette.withAlpha(0x140A03, Math.round(0x50 * open))));
-		float s0 = 0.95f + 0.05f * open;
+		// Fenster schiebt sich von rechts herein: harte Kanten, keine Skalierung
 		g.pose().pushMatrix();
-		g.pose().translate(x + W / 2f, y + h / 2f + (1f - open) * 8f);
-		g.pose().scale(s0, s0);
-		g.pose().translate(-(x + W / 2f), -(y + h / 2f));
-		Ui.round(g, x, y, x + W, y + h, MenuStyleModule.surface(0xF52A1B0F), 8);
-		g.fillGradient(x + 4, y + 2, x + W - 4, y + 40, MenuStyleModule.surface(0x30FFD93B), 0x00000000);
-		Ui.roundOutline(g, x, y, x + W, y + h, 0xFF6B4A2B, 8);
-		g.fill(x + 10, y, x + W - 10, y + 1, Palette.withAlpha(Palette.banana(0), 220));
-		g.text(font, Lang.t(module.name), x + 12, y + 10, Palette.ACCENT, true);
+		g.pose().translate(Math.round((1f - open) * 32f), 0f);
+		Ui.box(g, x, y, x + W, y + h, MenuStyleModule.surface(0xF52A1B0F));
+		Ui.outline(g, x, y, x + W, y + h, 0xFF5E4428);
+		Ui.box(g, x, y, x + W, y + 2, Palette.ACCENT);
+		g.text(font, Lang.t(module.name), x + 12, y + 10, Palette.ACCENT, false);
 		String cat = Lang.t(module.category.label);
 		g.text(font, cat, x + W - 12 - font.width(cat), y + 10, Palette.MUTED, false);
 		g.fill(x + 10, y + 24, x + W - 10, y + 25, Palette.LINE);
@@ -91,10 +88,11 @@ public final class SettingsPanel {
 		for (int i = 0; i < rows(); i++) {
 			int[] r = row(i);
 			int k = Math.min(i, hover.length - 1);
-			hover[k] = Anim.approach(hover[k], Ui.in(r, mx, my) ? 1f : 0f, dt, 16f);
-			anim[k] = Anim.approach(anim[k], target(i), dt, 16f);
-			Ui.round(g, r[0], r[1], r[0] + r[2], r[1] + r[3], MenuStyleModule.surface(Palette.lerp(Palette.CARD, Palette.CARD_HOVER, hover[k])), 5);
-			if (hover[k] > 0.02f) Ui.roundOutline(g, r[0], r[1], r[0] + r[2], r[1] + r[3], Palette.withAlpha(Palette.ACCENT, Math.round(120 * hover[k])), 5);
+			hover[k] = Anim.step(hover[k], Ui.in(r, mx, my) ? 1f : 0f, dt, Anim.FAST);
+			anim[k] = Anim.step(anim[k], target(i), dt, Anim.FAST);
+			Ui.box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], MenuStyleModule.surface(Palette.CARD));
+			if (hover[k] > 0f) Ui.box(g, r[0], r[1], r[0] + Math.round(r[2] * Anim.ease(hover[k])), r[1] + r[3], MenuStyleModule.surface(Palette.CARD_HOVER));
+			if (hover[k] >= 1f) Ui.outline(g, r[0], r[1], r[0] + r[2], r[1] + r[3], Palette.ACCENT);
 			int ty = r[1] + (r[3] - 8) / 2;
 			if (i == 0) {
 				g.text(font, Lang.t("Aktiviert"), r[0] + 8, ty, Palette.TEXT, false);
@@ -108,12 +106,14 @@ public final class SettingsPanel {
 				case NUMBER -> {
 					int[] sl = slider(i);
 					int cy = sl[1] + sl[3] / 2;
-					sliderVal[k] = dragging == s ? (float) s.fraction() : Anim.approach(sliderVal[k], (float) s.fraction(), dt, 18f);
-					Ui.round(g, sl[0], cy - 2, sl[0] + sl[2], cy + 2, Palette.TOGGLE_OFF, 2);
-					int kx = sl[0] + Math.round(sliderVal[k] * sl[2]);
-					if (kx > sl[0] + 1) Ui.round(g, sl[0], cy - 2, kx, cy + 2, Palette.lerp(Palette.CYAN, Palette.ACCENT, sliderVal[k]), 2);
-					int kr = dragging == s || hover[k] > 0.5f ? 5 : 4;
-					Ui.round(g, kx - kr, cy - kr, kx + kr, cy + kr, 0xFFFFFFFF, kr);
+					if (sliderVal[k] == null) sliderVal[k] = new Anim.Tween(Anim.FAST);
+					float f = (float) s.fraction();
+					if (dragging == s) sliderVal[k].snap(f);
+					float val = sliderVal[k].get(f);
+					Ui.box(g, sl[0], cy - 1, sl[0] + sl[2], cy + 1, Palette.TOGGLE_OFF);
+					int kx = sl[0] + Math.round(val * sl[2]);
+					Ui.box(g, sl[0], cy - 1, kx, cy + 1, Palette.ACCENT);
+					Ui.box(g, kx - 2, cy - 5, kx + 2, cy + 5, dragging == s || hover[k] >= 1f ? Palette.ACCENT : 0xFFFFFFFF);
 					String v = s.display();
 					g.text(font, v, r[0] + r[2] - 8 - font.width(v), ty, Palette.ACCENT, false);
 				}
@@ -124,7 +124,7 @@ public final class SettingsPanel {
 					String txt = "‹ " + v + " ›";
 					int tx = r[0] + r[2] - 8 - font.width(txt);
 					g.text(font, txt, tx, ty, color, false);
-					if (isColor) Ui.round(g, tx - 12, r[1] + (r[3] - 8) / 2, tx - 4, r[1] + (r[3] - 8) / 2 + 8, color, 4);
+					if (isColor) Ui.box(g, tx - 12, r[1] + (r[3] - 8) / 2, tx - 4, r[1] + (r[3] - 8) / 2 + 8, color);
 				}
 			}
 		}

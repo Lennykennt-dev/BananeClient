@@ -55,7 +55,7 @@ fn toast(kind: &str, text: impl Into<String>) {
 // ---------- Einstellungen ----------
 fn default_settings() -> Map<String, Value> {
     json!({
-        "azureClientId": "", "curseforgeApiKey": "", "badgeServer": "", "memoryMb": 4096, "openLogsOnLaunch": true,
+        "azureClientId": "", "curseforgeApiKey": "", "badgeServer": "", "badgeKey": "", "memoryMb": 4096, "openLogsOnLaunch": true,
         "minimizeOnLaunch": false, "clientJarPath": "", "javaPath": "", "showSnapshots": false,
         "selectedProfile": null, "language": null, "gameLanguage": true,
     })
@@ -115,7 +115,7 @@ fn set_settings(changes: &Value) -> Res<Value> {
     }
     let mem = next.get("memoryMb").map(profiles::clamp_mem).unwrap_or(4096);
     next.insert("memoryMb".into(), json!(mem));
-    for k in ["azureClientId", "curseforgeApiKey", "badgeServer"] {
+    for k in ["azureClientId", "curseforgeApiKey", "badgeServer", "badgeKey"] {
         let v = next.get(k).and_then(Value::as_str).unwrap_or("").trim().to_string();
         next.insert(k.into(), json!(v));
     }
@@ -680,12 +680,12 @@ async fn dispatch(channel: &str, a: Vec<Value>) -> Res<Value> {
         "badges:list" => {
             let server = badges::clean_server(&setting_str("badgeServer")).ok_or_else(|| Error::new("Kein Badge-Server eingetragen"))?;
             let auth = skin_auth().await?;
-            badges::list(&server, &auth).await?
+            badges::list(&server, &auth, &setting_str("badgeKey")).await?
         }
         "badges:set" => {
             let server = badges::clean_server(&setting_str("badgeServer")).ok_or_else(|| Error::new("Kein Badge-Server eingetragen"))?;
             let auth = skin_auth().await?;
-            badges::set_role(&server, &auth, &arg_s(&a, 0), &arg_s(&a, 1)).await?
+            badges::set_role(&server, &auth, &setting_str("badgeKey"), &arg_s(&a, 0), &arg_s(&a, 1)).await?
         }
         "import:scan" => {
             let list = tokio::task::spawn_blocking(importer::scan).await.map_err(|e| Error::new(e.to_string()))?;

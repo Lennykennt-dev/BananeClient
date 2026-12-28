@@ -238,6 +238,15 @@ Rolle auswählen, fertig. Spieler, die noch nie Banana Client gestartet haben, g
 Der Server prüft bei jeder Änderung über Mojang, dass wirklich du angemeldet bist. Im Spiel sichtbar nach spätestens
 5 Minuten.
 
+**Owner-Schlüssel** (wenn „Mojang konnte die Anmeldung nicht bestätigen“ erscheint): Mojang lehnt Anfragen von
+Cloudflare manchmal ab. Dann beweist du mit einem geheimen Schlüssel, dass du der Owner bist:
+1. Denk dir einen langen geheimen Text aus (mindestens 12 Zeichen, z. B. `BananeGeheim-7391-Kiwi`).
+2. Im Worker unter **Settings → Variables and Secrets → Add**: Typ *Secret*, Name `OWNER_KEY`, Wert = dein Text,
+   **Deploy**.
+3. Im Launcher **Einstellungen → Owner-Schlüssel**: denselben Text eintragen.
+4. Auf der Seite **Badges** auf **Nochmal laden** klicken.
+Den Schlüssel niemandem zeigen und nicht bei GitHub eintragen.
+
 **Startseite:** Sobald du mit deinem Microsoft-Account angemeldet bist, zeigt die Startseite deinen eigenen Skin.
 
 **Video-Fenster (Launcher):** Im Launcher unter *Video* einen YouTube-Link einfügen und *Abspielen* drücken. Das Video
@@ -267,8 +276,13 @@ verschiebbar. Herzen, Hunger, Rüstung und Level bleiben fest. Alle Einstellunge
 *Optionen → Steuerung → Banana Client* ändern.
 
 **Durchsichtiges Menü:** Das Modul *Menüstil* (Kategorie HUD) macht Menü und Einstellungsfenster
-durchsichtig, sodass die Welt sichtbar bleibt. Per Rechtsklick stellst du die Transparenz (0–90 %), Unschärfe,
-Abdunkeln und die schwebenden Bananen ein. Ausgeschaltet ist das Menü wieder deckend.
+durchsichtig, sodass die Welt sichtbar bleibt. Per Rechtsklick stellst du die Transparenz (0–90 %) und das
+Abdunkeln ein. Ausgeschaltet ist das Menü wieder deckend.
+
+**Menü-Design:** Das Menü ist scharf und eckig gestaltet: keine runden Ecken, keine Verläufe, kein Leuchten.
+Alle Bewegungen dauern 180–260 ms und laufen linear oder mit der leichten Kurve `cubic-bezier(0.4, 0, 0.2, 1)`,
+ohne Nachfedern. Das Fenster schiebt sich von oben herein, das Einstellungsfenster von rechts. Schalter füllen
+sich von links nach rechts mit Bananengelb, die Modulkarten erscheinen nacheinander im 30-ms-Takt.
 
 **FPS:** Das Modul *FPS-Boost* senkt teure Grafikoptionen und hebt das FPS-Limit auf; beim Ausschalten stellt es
 deine alten Einstellungen exakt wieder her. Den größten Gewinn bringen die empfohlenen Mods (Sodium, Lithium,

@@ -5,7 +5,7 @@ import bananeclient.Palette;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Kleine Zeichenhilfen fuer ein cleanes, flaches Design. */
+/** Zeichenhilfen: scharfe, eckige Formen (runde Formen nur noch fuer HUD-Elemente mit "Runde Ecken"). */
 public final class Ui {
 	/** Rechteck mit abgerundeten Ecken (Radius 4). Zeilenweise ohne Ueberlappung, daher auch fuer halbtransparente Farben. */
 	public static void round(GuiGraphics g, int x1, int y1, int x2, int y2, int c) {
@@ -82,35 +82,37 @@ public final class Ui {
 		return x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3];
 	}
 
-	/** Schalter im iOS-Stil. */
+	/** Scharfe, gefuellte Flaeche ohne Rundung. */
+	public static void box(GuiGraphics g, int x1, int y1, int x2, int y2, int c) {
+		if (x2 > x1 && y2 > y1) g.fill(x1, y1, x2, y2, c);
+	}
+
+	/** Schalter: eckige Spur, die sich von links nach rechts mit Bananengelb fuellt. */
 	public static void toggle(GuiGraphics g, int x, int y, boolean on, int accent) {
 		toggle(g, x, y, on ? 1f : 0f);
 	}
 
-	/** Animierter Schalter: progress 0 = aus, 1 = an. Farbe gleitet von Kakao zu Bananengelb. */
+	/** progress 0 = aus, 1 = an. Rechteckige Fuellung von links, harte Kanten, weisse Kante am Fuellstand. */
 	public static void toggle(GuiGraphics g, int x, int y, float progress) {
-		int track = Palette.lerp(Palette.TOGGLE_OFF, Palette.ACCENT, progress);
-		round(g, x, y, x + 20, y + 10, track, 5);
-		int kx = x + 1 + Math.round(10 * progress);
-		round(g, kx, y + 1, kx + 8, y + 9, 0xFFFFFFFF, 4);
+		int w = 20, h = 10;
+		box(g, x, y, x + w, y + h, Palette.TOGGLE_OFF);
+		int fill = Math.round((w - 2) * progress);
+		box(g, x + 1, y + 1, x + 1 + fill, y + h - 1, Palette.ACCENT);
+		int edge = x + 1 + fill;
+		box(g, Math.min(edge, x + w - 3), y + 1, Math.min(edge, x + w - 3) + 2, y + h - 1, 0xFFFFFFFF);
+		outline(g, x, y, x + w, y + h, progress > 0.5f ? Palette.ACCENT : 0xFF5E4428);
 	}
 
-	/** Button mit Verlauf, Text zentriert. */
+	/** Knopf: Hauptknopf = volle Bananengelb-Flaeche, sonst dunkle Flaeche mit duennem Rand. */
 	public static void button(GuiGraphics g, Font font, int[] r, String text, boolean hover, boolean primary) {
 		if (primary) {
-			// Verlauf als abgerundete Zeilen
-			for (int i = 0; i < r[3]; i++) {
-				int c = Palette.lerp(hover ? 0xFFFFEB8A : 0xFFFFE066, hover ? 0xFFFFC928 : 0xFFF2B705, i / (float) Math.max(1, r[3] - 1));
-				int rr = Math.min(5, r[3] / 2);
-				int inset = 0;
-				if (i < rr) inset = (int) Math.round(rr - Math.sqrt(rr * rr - (rr - i - 0.5) * (rr - i - 0.5)));
-				else if (i >= r[3] - rr) { int j = r[3] - 1 - i; inset = (int) Math.round(rr - Math.sqrt(rr * rr - (rr - j - 0.5) * (rr - j - 0.5))); }
-				g.fill(r[0] + inset, r[1] + i, r[0] + r[2] - inset, r[1] + i + 1, c);
-			}
+			box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? 0xFFFFE066 : Palette.ACCENT);
+			if (hover) outline(g, r[0], r[1], r[0] + r[2], r[1] + r[3], 0xFFFFFFFF);
 		} else {
-			round(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? 0xFF4A3220 : 0xFF3A2718, 5);
+			box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? 0xFF3A2718 : 0xFF2A1B10);
+			outline(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? Palette.ACCENT : 0xFF5E4428);
 		}
-		g.drawString(font, text, r[0] + (r[2] - font.width(text)) / 2, r[1] + (r[3] - 8) / 2, primary ? 0xFF3B2414 : 0xFFFFFFFF, false);
+		g.drawString(font, text, r[0] + (r[2] - font.width(text)) / 2, r[1] + (r[3] - 8) / 2, primary ? 0xFF2A1708 : 0xFFFFFFFF, false);
 	}
 
 	private Ui() {}

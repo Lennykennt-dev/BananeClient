@@ -158,9 +158,9 @@ public class WaypointEditScreen extends Screen {
 	public void renderBackground(GuiGraphics g) {
 		if (parent != null && MenuStyleModule.blur()) super.renderBackground(g);
 		g.fill(0, 0, this.width, this.height, 0x55000000);
-		Ui.round(g, px(), py(), px() + pw(), py() + ph(), MenuStyleModule.surface(Palette.BG), 8);
+		Ui.box(g, px(), py(), px() + pw(), py() + ph(), MenuStyleModule.surface(Palette.BG));
 		// Vorschau der Markierung im Titel
-		Ui.round(g, px() + 10, py() + 9, px() + 26, py() + 25, Waypoints.COLORS[color], 5);
+		Ui.box(g, px() + 10, py() + 9, px() + 26, py() + 25, Waypoints.COLORS[color]);
 		String ini = name == null || name.getValue().isBlank() ? "?" : name.getValue().trim().substring(0, 1).toUpperCase();
 		g.drawString(this.font, ini, px() + 10 + (16 - this.font.width(ini)) / 2 + 1, py() + 13, 0xFF2C1C0E, false);
 		g.drawString(this.font, this.title.getString(), px() + 32, py() + 13, Palette.TEXT, false);
@@ -180,8 +180,8 @@ public class WaypointEditScreen extends Screen {
 		super.render(g, mx, my, delta);
 		for (int i = 0; i < Waypoints.COLORS.length; i++) {
 			int[] r = swatch(i);
-			if (i == color) Ui.round(g, r[0] - 2, r[1] - 2, r[0] + r[2] + 2, r[1] + r[3] + 2, 0xFFFFF6DC, 6);
-			Ui.round(g, r[0], r[1], r[0] + r[2], r[1] + r[3], Waypoints.COLORS[i], 5);
+			if (i == color) Ui.box(g, r[0] - 2, r[1] - 2, r[0] + r[2] + 2, r[1] + r[3] + 2, 0xFFFFF6DC);
+			Ui.box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], Waypoints.COLORS[i]);
 		}
 		int[] t = visibleToggle();
 		String label = Lang.t("Anzeigen");

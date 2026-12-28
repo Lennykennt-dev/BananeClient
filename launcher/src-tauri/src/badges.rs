@@ -43,6 +43,16 @@ async fn session(auth: &LaunchAuth) -> Res<Value> {
     }
 }
 
+/// Nachweis für den Badge-Server: mit Owner-Schlüssel direkt, sonst über Mojangs Sitzungsserver.
+async fn proof(auth: &LaunchAuth, key: &str) -> Res<Value> {
+    let key = key.trim();
+    if key.is_empty() {
+        session(auth).await
+    } else {
+        Ok(json!({ "name": auth.name, "key": key }))
+    }
+}
+
 async fn post(server: &str, path: &str, body: Value) -> Res<Value> {
     let res = http::client()
         .post(format!("{server}{path}"))
@@ -55,22 +65,27 @@ async fn post(server: &str, path: &str, body: Value) -> Res<Value> {
     if (200..300).contains(&status) {
         return Ok(v);
     }
-    Err(match status {
-        401 => Error::new("Anmeldung bei Mojang fehlgeschlagen"),
-        403 => Error::new("Nur der Owner darf Badges vergeben"),
-        404 if v["error"].is_string() => Error::new(v["error"].as_str().unwrap_or_default()),
+    Err(match (status, v["code"].as_str().unwrap_or("")) {
+        (401, "nokey") => Error::new("Im Worker fehlt das Secret OWNER_KEY. Leg es in Cloudflare an (ANLEITUNG, Abschnitt Badges)."),
+        (403, "badkey") => Error::new("Der Owner-Schlüssel stimmt nicht mit OWNER_KEY im Worker überein."),
+        (401, _) => Error::new(format!(
+            "Mojang konnte die Anmeldung nicht bestätigen (Antwort {}). Trag in den Einstellungen einen Owner-Schlüssel ein.",
+            v["mojangStatus"].as_u64().unwrap_or(0)
+        )),
+        (403, _) => Error::new("Nur der Owner darf Badges vergeben"),
+        (404, _) if v["error"].is_string() => Error::new(v["error"].as_str().unwrap_or_default()),
         _ => Error::new(v["error"].as_str().map(String::from).unwrap_or_else(|| format!("Badge-Server antwortet mit Fehler {status}"))),
     })
 }
 
 /// Alle Banana-Client-Spieler mit Rolle (nur für den Owner).
-pub async fn list(server: &str, auth: &LaunchAuth) -> Res<Value> {
-    let s = session(auth).await?;
+pub async fn list(server: &str, auth: &LaunchAuth, key: &str) -> Res<Value> {
+    let s = proof(auth, key).await?;
     post(server, "/admin/list", s).await
 }
 
 /// Rolle setzen. `target` = Spielername oder UUID.
-pub async fn set_role(server: &str, auth: &LaunchAuth, target: &str, role: &str) -> Res<Value> {
+pub async fn set_role(server: &str, auth: &LaunchAuth, key: &str, target: &str, role: &str) -> Res<Value> {
     if !KINDS.contains(&role) || role == "owner" {
         crate::bail!("Unbekanntes Abzeichen");
     }
@@ -78,7 +93,7 @@ pub async fn set_role(server: &str, auth: &LaunchAuth, target: &str, role: &str)
     if target.is_empty() || target.len() > 36 {
         crate::bail!("Ungültiger Spielername");
     }
-    let mut s = session(auth).await?;
+    let mut s = proof(auth, key).await?;
     s["target"] = json!(target);
     s["role"] = json!(role);
     post(server, "/admin/role", s).await
