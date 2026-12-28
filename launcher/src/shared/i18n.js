@@ -51,6 +51,7 @@
     "Anmeldung bei Mojang fehlgeschlagen": "Sign-in with Mojang failed",
     "Nur der Owner darf Badges vergeben": "Only the Owner may assign badges",
     "Diesen Spieler gibt es nicht": "This player does not exist",
+    "Mojang antwortet gerade nicht. Versuch es gleich nochmal.": "Mojang is not answering right now. Try again in a moment.",
     "Der Owner bleibt immer Owner": "The Owner always stays Owner",
     "OWNER_UUID ist im Worker nicht eingetragen": "OWNER_UUID is not set in the worker",
     "Diese Rolle gibt es nicht": "This role does not exist",

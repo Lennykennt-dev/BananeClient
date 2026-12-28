@@ -319,6 +319,31 @@ pub fn valid_player_name(name: &str) -> bool {
     (1..=16).contains(&name.len()) && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
+/// Spielername -> (UUID ohne Striche, richtig geschriebener Name). Fragt Mojang direkt vom eigenen PC aus.
+pub async fn lookup_player(name: &str) -> Res<(String, String)> {
+    let name = name.trim();
+    if !valid_player_name(name) {
+        crate::bail!("Ungültiger Spielername. Erlaubt sind 1–16 Buchstaben, Zahlen und Unterstriche.");
+    }
+    let res = crate::http::client()
+        .get(format!("https://api.mojang.com/users/profiles/minecraft/{name}"))
+        .timeout(Duration::from_secs(20))
+        .send()
+        .await?;
+    if res.status().as_u16() == 404 || res.status().as_u16() == 204 {
+        crate::bail!("Den Spieler {name} gibt es nicht.");
+    }
+    if !res.status().is_success() {
+        return Err(api_error(res.status().as_u16()));
+    }
+    let who: Value = res.json().await?;
+    let id = who["id"].as_str().unwrap_or("").to_lowercase();
+    if id.len() != 32 || !id.chars().all(|c| c.is_ascii_hexdigit()) {
+        crate::bail!("Den Spieler {name} gibt es nicht.");
+    }
+    Ok((id, who["name"].as_str().unwrap_or(name).to_string()))
+}
+
 /// Übernimmt den Skin eines anderen Spielers (per Spielername) in die Bibliothek.
 pub async fn from_player(name: &str) -> Res<Value> {
     let name = name.trim();

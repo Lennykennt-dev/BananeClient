@@ -98,12 +98,28 @@ function roleOf(env, uuid, stored) {
   return ROLES.includes(stored) && stored !== 'owner' ? stored : 'member';
 }
 
+/** Spielername -> UUID. Rueckgabe: { uuid, name }, { missing: true } oder { status } wenn Mojang nicht antwortet. */
 async function resolveName(name) {
-  if (!NAME_RE.test(name)) return null;
-  const r = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(name)}`);
-  if (r.status !== 200) return null;
-  const p = await r.json();
-  return { uuid: clean(p.id), name: p.name };
+  if (!NAME_RE.test(name)) return { missing: true };
+  const urls = [
+    `https://api.minecraftservices.com/minecraft/profile/lookup/name/${encodeURIComponent(name)}`,
+    `https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(name)}`,
+  ];
+  let status = 0;
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': 'BananaClientBadges/1.0', accept: 'application/json' } });
+      status = r.status;
+      if (r.status === 200) {
+        const p = await r.json();
+        if (p && UUID_RE.test(clean(p.id))) return { uuid: clean(p.id), name: p.name };
+      }
+      if (r.status === 404 || r.status === 204) return { missing: true };
+    } catch {
+      status = 0;
+    }
+  }
+  return { status };
 }
 
 export default {
@@ -152,8 +168,12 @@ export default {
       const auth = await requireOwner(env, b);
       if (auth.error) return auth.error;
       if (!ROLES.includes(b.role) || b.role === 'owner') return json({ error: 'Diese Rolle gibt es nicht' }, 400);
-      let target = UUID_RE.test(clean(b.target)) ? { uuid: clean(b.target), name: null } : await resolveName(String(b.target || ''));
-      if (!target) return json({ error: 'Diesen Spieler gibt es nicht' }, 404);
+      // Der Launcher schickt normalerweise schon die UUID (und den Namen) mit
+      let target = UUID_RE.test(clean(b.target))
+        ? { uuid: clean(b.target), name: NAME_RE.test(b.targetName || '') ? b.targetName : null }
+        : await resolveName(String(b.target || ''));
+      if (target.missing) return json({ error: 'Diesen Spieler gibt es nicht' }, 404);
+      if (!target.uuid) return json({ error: 'Mojang antwortet gerade nicht. Versuch es gleich nochmal.', mojangStatus: target.status }, 502);
       if (target.uuid === auth.owner) return json({ error: 'Der Owner bleibt immer Owner' }, 400);
       await env.DB.prepare(
         'INSERT INTO users (uuid, name, role, first_seen, last_seen) VALUES (?1, ?2, ?3, ?4, NULL) ' +

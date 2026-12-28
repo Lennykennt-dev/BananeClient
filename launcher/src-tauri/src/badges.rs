@@ -93,8 +93,17 @@ pub async fn set_role(server: &str, auth: &LaunchAuth, key: &str, target: &str, 
     if target.is_empty() || target.len() > 36 {
         crate::bail!("Ungültiger Spielername");
     }
+    // Spielernamen hier auf dem eigenen PC in eine UUID umwandeln: Mojang blockt solche Anfragen von Cloudflare oft.
+    let is_uuid = target.replace('-', "").len() == 32 && target.replace('-', "").chars().all(|c| c.is_ascii_hexdigit());
+    let (target, target_name) = if is_uuid {
+        (target.replace('-', "").to_lowercase(), None)
+    } else {
+        let (id, name) = crate::skins::lookup_player(target).await?;
+        (id, Some(name))
+    };
     let mut s = proof(auth, key).await?;
     s["target"] = json!(target);
+    s["targetName"] = json!(target_name);
     s["role"] = json!(role);
     post(server, "/admin/role", s).await
 }
