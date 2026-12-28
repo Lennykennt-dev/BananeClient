@@ -9,7 +9,8 @@
 		"ItemTooltipMixin",
 		"PlayerNameBadgeMixin",
 		"TabListBadgeMixin",
-		"ClientWeatherTimeMixin"
+		"ClientWeatherTimeMixin",
+		"CameraFreelookMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

@@ -839,6 +839,22 @@ pub async fn ensure_fast_mods(p: &Profile, progress: &Progress) -> Res<Vec<Strin
     Ok(added)
 }
 
+/// Eine Mod von Modrinth sicherstellen (z. B. Nuit für den eigenen Himmel). Liegt schon eine Datei mit einem der
+/// Namensanfänge im Mods-Ordner oder ist das Projekt installiert, passiert nichts.
+pub async fn ensure_project(p: &Profile, slug: &str, id: &str, file_prefixes: &[&str], progress: &Progress) -> Res<()> {
+    let mods = folder(p, "mod")?;
+    let present = std::fs::read_dir(&mods)
+        .map(|rd| rd.flatten().any(|e| {
+            let n = e.file_name().to_string_lossy().to_lowercase();
+            n.ends_with(".jar") && file_prefixes.iter().any(|f| n.starts_with(f))
+        }))
+        .unwrap_or(false);
+    if present || installed_projects(p).contains(&format!("modrinth:{id}")) {
+        return Ok(());
+    }
+    modrinth_install(slug, "mod", &p.id, progress).await.map(|_| ())
+}
+
 /// Adresse des Badge-Servers für die Mod (config/bananeclient-server.txt). Leer = Badges aus.
 pub fn write_badge_server(p: &Profile, url: &str) -> Res<()> {
     let dir = profiles::game_dir(p).join("config");

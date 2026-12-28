@@ -396,6 +396,28 @@ canvas.skin-preview { width: 130px; height: 200px; flex: none; border-radius: 18
 .badge-list { display: flex; flex-direction: column; gap: 8px; }
 .badge-row { display: flex; gap: 12px; align-items: center; padding: 10px 14px; }
 
+/* ---------- Eigener Himmel ---------- */
+.sky-now { display: flex; gap: 20px; align-items: center; padding: 18px; border-radius: 22px; background: var(--surface); border: 2px solid var(--line); }
+.sky-big {
+  width: 300px; height: 200px; flex: none; border-radius: 16px; display: grid; place-items: center; color: var(--faint);
+  background: var(--surface-2) 0 100% / 100% 200% no-repeat; border: 2px solid var(--line);
+}
+.sky-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sky-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 18px; cursor: pointer; text-align: left;
+  background: var(--surface-solid); border: 2px solid var(--line); color: var(--text); font-weight: 800;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.sky-card:hover { transform: translateY(-2px); border-color: var(--banana-deep); }
+.sky-card.on { border-color: var(--banana-deep); background: var(--chip-2); box-shadow: 0 3px 0 rgb(var(--deep-rgb) / 0.4); }
+/* Vorschau: nur die untere Reihe der 3 x 2-Textur (Westen, Norden, Osten) = Blick zum Horizont */
+.sky-thumb { display: block; height: 84px; border-radius: 12px; background-size: 100% 200%; background-position: 0 100%; background-repeat: no-repeat; }
+.sky-name { padding: 0 4px 2px; font-size: 13px; }
+.sky-card { position: relative; }
+.sky-badge { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; background: var(--banana); color: var(--on-accent); font-size: 11px; font-weight: 800; }
+.sky-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgb(0 0 0 / 0.45); color: #fff; display: none; align-items: center; justify-content: center; cursor: pointer; }
+.sky-card:hover .sky-del, .sky-card:focus-within .sky-del { display: flex; }
+
 /* ---------- Themes (Einstellungen → Theme) ---------- */
 html[data-theme="erdbeere"] {
   --cream: #fff0f3; --cream-2: #fff5f7; --surface: rgba(255, 250, 251, 0.82); --surface-solid: #fffafb; --surface-2: #ffe3ea;

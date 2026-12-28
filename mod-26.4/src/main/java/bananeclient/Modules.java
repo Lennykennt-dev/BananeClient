@@ -22,6 +22,8 @@ import bananeclient.modules.ChunkBordersModule;
 import bananeclient.modules.FreelookModule;
 import bananeclient.modules.LightOverlayModule;
 import bananeclient.modules.NickHiderModule;
+import bananeclient.modules.LyricsModule;
+import bananeclient.modules.CustomSkyModule;
 import bananeclient.modules.TntTimerModule;
 import bananeclient.modules.ToggleSneakModule;
 import bananeclient.modules.WeatherTimeModule;
@@ -317,6 +319,8 @@ public final class Modules {
 		ModuleManager.add(new LightOverlayModule());
 		ModuleManager.add(new TntTimerModule());
 		ModuleManager.add(new NickHiderModule());
+		ModuleManager.add(new LyricsModule());
+		ModuleManager.add(new CustomSkyModule());
 		ModuleManager.add(new DeathPointModule().defaultOn());
 		ModuleManager.add(new FullbrightModule());
 		ModuleManager.add(new FreecamModule());

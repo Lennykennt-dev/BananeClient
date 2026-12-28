@@ -652,3 +652,198 @@ fn gepruefte_dateien_merken() {
     assert!(!rt.block_on(crate::http::is_valid(&f, Some(&real), Some(10))));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn himmel_vorlagen_und_umrechnung() {
+    use crate::sky;
+    for (id, _) in sky::PRESETS {
+        let img = sky::preset(id, 32).unwrap();
+        assert_eq!((img.w, img.h), (96, 64), "{id}");
+    }
+    // PNG hin und zurück, Skybox 3:2 bleibt 3:2
+    let pano = sky::preset("sunset", 64).unwrap();
+    let back = sky::decode_image(&sky::encode_png(&pano).unwrap()).unwrap();
+    assert_eq!((back.w, back.h), (192, 128));
+    assert_eq!(sky::from_image(&back).w * 2, sky::from_image(&back).h * 3);
+    // Seiten treffen sich: Westen (rechter Rand) und Norden (linker Rand) zeigen in dieselbe Richtung
+    assert_eq!(sky::face_dir(0, 1, 1.0, 0.0), sky::face_dir(1, 1, -1.0, 0.0));
+    assert_eq!(sky::face_dir(1, 1, 1.0, 0.0), sky::face_dir(2, 1, -1.0, 0.0));
+
+    // Gegenprobe mit den Drehungen aus Nuit/FabricSkyBoxes (Utils.MATRIX4F_ROTATED_FACE, JOML-Reihenfolge):
+    // Grundfläche y = -1, Bild-u nach +x, Bild-v (nach unten) nach +z.
+    let (c, s_) = (|d: f64| d.to_radians().cos(), |d: f64| d.to_radians().sin());
+    let rx = |p: [f64; 3], d: f64| [p[0], p[1] * c(d) - p[2] * s_(d), p[1] * s_(d) + p[2] * c(d)];
+    let ry = |p: [f64; 3], d: f64| [p[0] * c(d) + p[2] * s_(d), p[1], -p[0] * s_(d) + p[2] * c(d)];
+    let rz = |p: [f64; 3], d: f64| [p[0] * c(d) - p[1] * s_(d), p[0] * s_(d) + p[1] * c(d), p[2]];
+    // Feld (Spalte, Zeile) -> Nuit-Seite: 0 unten, 1 Norden, 2 Süden, 3 oben, 4 Osten, 5 Westen
+    let faces = [((0, 0), 0), ((1, 1), 1), ((2, 0), 2), ((1, 0), 3), ((2, 1), 4), ((0, 1), 5)];
+    for ((col, row), face) in faces {
+        for (u, v) in [(-0.7, 0.3), (0.5, -0.9), (0.0, 0.0)] {
+            let base = [u, -1.0, -v];
+            let p = match face {
+                0 => base,
+                1 => rx(base, 90.0),
+                2 => rx(ry(base, 180.0), -90.0),
+                3 => rx(base, 180.0),
+                4 => rz(ry(base, -90.0), 90.0),
+                _ => rz(ry(base, 90.0), -90.0),
+            };
+            let d = sky::face_dir(col, row, u, v);
+            for k in 0..3 {
+                assert!((p[k] - d[k]).abs() < 1e-9, "Seite {face} ({u},{v}): {p:?} != {d:?}");
+            }
+        }
+    }
+    // Bildertafel: Nuit zählt spaltenweise, alle Felder müssen belegt sein
+    assert_eq!(sky::grid(1), (1, 1));
+    assert_eq!(sky::grid(5), (2, 3));
+    assert_eq!(sky::grid(48), (7, 7));
+}
+
+#[test]
+fn himmel_bibliothek_und_zusatzmod() {
+    use crate::sky;
+    use std::io::Read;
+    let base = std::env::temp_dir().join(format!("bc-skies-{}", rand::random::<u32>()));
+    let a = sky::add_preset(&base, "night").unwrap();
+    assert_eq!(sky::add_preset(&base, "night").unwrap().id, a.id, "Vorlage nicht doppelt");
+    // Animiertes GIF (3 Bilder, 2:1 Panorama) bauen und einlesen
+    let mut gif = Vec::new();
+    {
+        let mut enc = image::codecs::gif::GifEncoder::new(&mut gif);
+        for (i, col) in [[255u8, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255]].iter().enumerate() {
+            let buf = image::RgbaImage::from_pixel(64, 32, image::Rgba(*col));
+            let delay = image::Delay::from_numer_denom_ms(100 + i as u32 * 50, 1);
+            enc.encode_frame(image::Frame::from_parts(buf, 0, 0, delay)).unwrap();
+        }
+    }
+    let anim = sky::import_bytes(&base, "Regenbogen", &gif).unwrap();
+    assert!(anim.animated);
+    assert_eq!(anim.frame_ms.len(), 3);
+    assert_eq!(anim.frame_ms[0], 100);
+    let jpg = {
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(300, 120, image::Rgba([10, 120, 200, 255])))
+            .to_rgb8()
+            .write_to(&mut out, image::ImageFormat::Jpeg)
+            .unwrap();
+        out.into_inner()
+    };
+    let photo = sky::import_bytes(&base, "Foto", &jpg).unwrap();
+    assert!(!photo.animated);
+    assert_eq!(sky::list_in(&base).len(), 3);
+
+    let read_zip = |bytes: &[u8]| {
+        let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes.to_vec())).unwrap();
+        let mut files = std::collections::HashMap::new();
+        for i in 0..z.len() {
+            let mut f = z.by_index(i).unwrap();
+            let mut b = Vec::new();
+            f.read_to_end(&mut b).unwrap();
+            files.insert(f.name().to_string(), b);
+        }
+        files
+    };
+    let skies = sky::list_in(&base);
+    // Nuit (1.21.11): JSON unter assets/nuit/sky, Namensraum beginnt mit "nuit"
+    let jar = sky::build_jar(&base, &skies, &anim.id, "1.21.11").unwrap();
+    assert_eq!(jar, sky::build_jar(&base, &skies, &anim.id, "1.21.11").unwrap(), "gleicher Inhalt = gleiche Datei");
+    let f = read_zip(&jar);
+    let fmj: serde_json::Value = serde_json::from_slice(&f["fabric.mod.json"]).unwrap();
+    assert_eq!(fmj["id"], "bananeclient_sky");
+    let j: serde_json::Value = serde_json::from_slice(&f[&format!("assets/nuit/sky/bananeclient/{}.json", anim.id)]).unwrap();
+    assert_eq!(j["type"], "multi-textured");
+    assert_eq!(j["schemaVersion"], 1);
+    assert_eq!(j["properties"]["layer"], 10, "ausgewählter Himmel ganz oben");
+    let at = &j["animatableTextures"][0];
+    assert_eq!((at["gridColumns"].as_u64(), at["gridRows"].as_u64()), (Some(2), Some(2)), "3 Bilder -> 2 x 2 Felder");
+    assert_eq!(at["frameDuration"]["1"], 100);
+    assert_eq!(at["frameDuration"]["4"], 1, "leeres Feld wird übersprungen");
+    let night: serde_json::Value = serde_json::from_slice(&f[&format!("assets/nuit/sky/bananeclient/{}.json", a.id)]).unwrap();
+    assert_eq!(night["type"], "square-textured");
+    assert_eq!(night["texture"], format!("bananeclient_sky:textures/sky/{}.png", a.id));
+    assert_eq!(night["properties"]["layer"], 0);
+    assert!(night["properties"].get("occluder").is_none(), "occluder erst ab 26.4");
+    let deko: serde_json::Value = serde_json::from_slice(&f[&format!("assets/nuit/sky/bananeclient/{}_deko.json", a.id)]).unwrap();
+    assert_eq!(deko["type"], "decorations");
+    // Bildertafel hat die richtige Größe (Feld = 3:2-Skybox)
+    let sheet = sky::decode_image(&f[&format!("assets/bananeclient_sky/textures/sky/{}.png", anim.id)]).unwrap();
+    let cols = at["gridColumns"].as_u64().unwrap() as u32;
+    let rows = at["gridRows"].as_u64().unwrap() as u32;
+    assert_eq!(sheet.w / cols * 2, sheet.h / rows * 3);
+    // 26.4: zusätzlich occluder aus
+    let f26 = read_zip(&sky::build_jar(&base, &skies, &a.id, "26.4").unwrap());
+    let n26: serde_json::Value = serde_json::from_slice(&f26[&format!("assets/nuit/sky/bananeclient/{}.json", a.id)]).unwrap();
+    assert_eq!(n26["properties"]["occluder"]["enabled"], false);
+    // FabricSkyBoxes (1.20.1): altes Format mit Einzelbildern
+    let f120 = read_zip(&sky::build_jar(&base, &skies, &a.id, "1.20.1").unwrap());
+    let fsb: serde_json::Value = serde_json::from_slice(&f120[&format!("assets/bananeclient_sky/sky/{}.json", anim.id)]).unwrap();
+    assert_eq!(fsb["type"], "single-sprite-animated-square-textured");
+    assert_eq!(fsb["schemaVersion"], 2);
+    assert_eq!(fsb["properties"]["fade"]["alwaysOn"], true);
+    assert_eq!(fsb["animationTextures"].as_array().unwrap().len(), 3);
+    assert!(f120.contains_key(&format!("assets/bananeclient_sky/textures/sky/{}_f002.png", anim.id)));
+    let fsb_n: serde_json::Value = serde_json::from_slice(&f120[&format!("assets/bananeclient_sky/sky/{}_deko.json", a.id)]).unwrap();
+    assert_eq!(fsb_n["decorations"]["showSun"], true);
+    assert_eq!(fsb_n["properties"]["priority"], 11);
+    assert_eq!(sky::key_of("1.20.1", "x", true), "bananeclient_sky:sky/x_deko.json");
+    assert_eq!(sky::key_of("26.4", "x", false), "nuit:sky/bananeclient/x.json");
+
+    // Ins Profil legen und wieder entfernen
+    let game = base.join("game");
+    assert!(sky::sync_profile(&game, &base, &a.id, "1.21.11").unwrap());
+    assert!(game.join("mods/bananeclient-sky.jar").exists());
+    let list: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(game.join("config/bananeclient-skies.json")).unwrap()).unwrap();
+    assert_eq!(list["selected"], a.id.as_str());
+    assert_eq!(list["skies"].as_array().unwrap().len(), 3);
+    assert!(!sky::sync_profile(&game, &base, "", "1.21.11").unwrap());
+    assert!(!game.join("mods/bananeclient-sky.jar").exists());
+    sky::remove(&base, &photo.id).unwrap();
+    assert_eq!(sky::list_in(&base).len(), 2);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn songtexte_spotify_und_lrc() {
+    use crate::lyrics::{parse_lrc, parse_tasklist, Player, Tracker};
+    let out = "\"Spotify.exe\",\"1234\",\"Console\",\"1\",\"120.000 K\",\"Running\",\"PC\\\\Lenny\",\"0:00:05\",\"N/A\"\r\n\"Spotify.exe\",\"5678\",\"Console\",\"1\",\"300.000 K\",\"Running\",\"PC\\\\Lenny\",\"0:01:10\",\"Cro - Bye Bye\"\r\n";
+    assert_eq!(parse_tasklist(out), Player::Playing { artist: "Cro".into(), title: "Bye Bye".into() });
+    let paused = "\"Spotify.exe\",\"5678\",\"Console\",\"1\",\"300.000 K\",\"Running\",\"PC\\\\Lenny\",\"0:01:10\",\"Spotify Premium\"\r\n";
+    assert_eq!(parse_tasklist(paused), Player::Paused);
+    assert_eq!(parse_tasklist("INFO: No tasks are running which match the specified criteria.\r\n"), Player::Off);
+    // Titel mit Bindestrich: am ersten " - " trennen
+    let dash = "\"Spotify.exe\",\"1\",\"C\",\"1\",\"1 K\",\"R\",\"U\",\"0\",\"Queen - Bohemian Rhapsody - Remastered 2011\"";
+    assert_eq!(parse_tasklist(dash), Player::Playing { artist: "Queen".into(), title: "Bohemian Rhapsody - Remastered 2011".into() });
+
+    let lrc = "[ar:Test]\n[00:01.50] Erste Zeile\n[00:05.00][00:20.25] Refrain\n[01:02.003] Letzte\nohne Zeit";
+    let l = parse_lrc(lrc);
+    assert_eq!(l, vec![(1500, "Erste Zeile".into()), (5000, "Refrain".into()), (20250, "Refrain".into()), (62003, "Letzte".into())]);
+
+    let mut t = Tracker::default();
+    let song = Player::Playing { artist: "A".into(), title: "B".into() };
+    assert!(t.update(&song, 1000), "neues Lied");
+    assert!(!t.update(&song, 3000));
+    assert_eq!(t.position(3000), 2000);
+    t.update(&Player::Paused, 4000);
+    assert_eq!(t.position(9000), 3000, "Pause hält die Zeit an");
+    t.update(&song, 10000);
+    assert_eq!(t.position(11000), 4000, "weiter nach der Pause");
+    assert_eq!(t.to_json(11000)["positionMs"], 4000);
+}
+
+#[test]
+fn songtexte_genaue_position() {
+    use crate::lyrics::{parse_media_line, parse_playerctl, Player, Tracker};
+    let p = parse_media_line(r#"{"ok":true,"title":"Bye Bye","artist":"Cro","pos":61500,"playing":true}"#).unwrap();
+    assert_eq!(p, Player::Exact { artist: "Cro".into(), title: "Bye Bye".into(), position_ms: 61500, playing: true });
+    assert_eq!(parse_media_line(r#"{"ok":false}"#), Some(Player::Off));
+    assert_eq!(parse_media_line("kaputt"), None);
+    let mut t = Tracker::default();
+    assert!(t.update(&p, 1000), "neues Lied");
+    assert_eq!(t.position(2500), 63000, "Position läuft weiter");
+    let paused = Player::Exact { artist: "Cro".into(), title: "Bye Bye".into(), position_ms: 70000, playing: false };
+    assert!(!t.update(&paused, 3000));
+    assert_eq!(t.position(9000), 70000, "Pause");
+    assert_eq!(parse_playerctl("Playing\tCro\tBye Bye\t12345678\n"), Player::Exact { artist: "Cro".into(), title: "Bye Bye".into(), position_ms: 12345, playing: true });
+    assert_eq!(parse_playerctl("No players found"), Player::Off);
+}

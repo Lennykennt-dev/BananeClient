@@ -38,6 +38,7 @@ sys-locale = "0.3"
 aes-gcm = "0.10"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 png = "0.17"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
 os_info = { version = "3", default-features = false }
 
 [dev-dependencies]

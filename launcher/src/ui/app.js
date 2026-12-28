@@ -57,6 +57,7 @@ const NAV = [
   ['skins', 'Skins', 'shirt'],
   ['accounts', 'Accounts', 'users'],
   ['video', 'Video', 'tv'],
+  ['sky', 'Himmel', 'cloudSun'],
   ['settings', 'Einstellungen', 'settings'],
 ];
 
@@ -993,6 +994,84 @@ async function setBadge(target, role) {
   }
 }
 
+// ---------- Eigener Himmel ----------
+PAGES.sky = () => {
+  const st = S.sky || {};
+  const presets = S.skyPresets || [];
+  const skies = st.skies || [];
+  const sel = skies.find((x) => x.id === st.selected);
+  const card = (x) => `<div class="sky-card ${x.id === st.selected ? 'on' : ''}" role="button" tabindex="0" data-action="sky-select" data-id="${esc(x.id)}">
+      <span class="sky-thumb" style="${x.preview ? `background-image:url('${x.preview}')` : ''}"></span>
+      <span class="sky-name">${esc(x.name)}${x.animated ? ` <span class="sky-badge">Animiert</span>` : ''}</span>
+      <button class="sky-del" type="button" data-action="sky-remove" data-id="${esc(x.id)}" title="Löschen" aria-label="Himmel löschen">${icon('x', 14)}</button></div>`;
+  return `<div class="page-head"><div><h1>Himmel</h1><p class="lead">Dein eigener Himmel im Spiel, auch animiert. Nur du siehst ihn, der Server merkt nichts.</p></div></div>
+  <div class="sky-now">
+    <div class="sky-big"${sel && sel.preview ? ` style="background-image:url('${sel.preview}')"` : ''}>${sel && sel.preview ? '' : icon('cloudSun', 42)}</div>
+    <div class="grow"><div class="muted small">Gerade aktiv</div><h2 style="margin:2px 0 10px">${esc(sel ? sel.name : 'Aus (normaler Minecraft-Himmel)')}</h2>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn primary" data-action="sky-pick">${icon('upload', 16)}Bild oder GIF hinzufügen</button>
+        ${sel ? `<button class="btn ghost" data-action="sky-off">${icon('x', 16)}Ausschalten</button>` : ''}
+      </div>
+      <p class="hint" style="margin:10px 0 0">Am besten ein Panorama (doppelt so breit wie hoch) oder eine fertige Skybox (3 : 2). Jedes andere Bild kommt als Band rund um den Horizont. Ein animiertes GIF wird ein animierter Himmel. PNG, JPG, WebP, BMP und GIF gehen, auch per Ziehen und Ablegen.</p>
+    </div>
+  </div>
+  ${skies.length ? `<h2 style="margin:22px 0 10px">Deine Himmel</h2><div class="sky-grid">${skies.map(card).join('')}</div>` : ''}
+  <h2 style="margin:22px 0 10px">Vorlagen</h2>
+  <div class="sky-grid">${presets.length ? presets.map((p) => `<button class="sky-card" data-action="sky-preset" data-id="${esc(p.id)}">
+      <span class="sky-thumb" style="background-image:url('${p.preview}')"></span><span class="sky-name">${esc(p.name)}</span></button>`).join('') : '<p class="muted">Vorlagen werden geladen …</p>'}</div>
+  <div class="notice info" style="margin-top:18px">${icon('alert', 18)}<div class="grow">Alle deine Himmel kommen beim nächsten Spielstart in deine Fabric-Profile. Dazu lädt der Launcher einmal die Himmels-Mod (Nuit ab 1.21, FabricSkyBoxes für 1.20.1). Im Spiel wechselst du den Himmel im Modul „Eigener Himmel“, dort kannst du auch Sonne, Mond und Sterne dazuschalten.</div></div>
+  <input type="file" id="sky-file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>`;
+};
+
+async function loadSky() {
+  const [st, presets] = await Promise.all([quiet('sky:get'), S.skyPresets ? Promise.resolve(S.skyPresets) : quiet('sky:presets')]);
+  S.sky = st || {};
+  S.skyPresets = presets || [];
+  if (S.page === 'sky') render();
+}
+
+/** Datei unverändert als Base64 einlesen (GIFs bleiben animiert). */
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error('Das Bild konnte nicht gelesen werden'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function uploadSkyFile(f) {
+  if (!f) return;
+  if (f.size > 60 * 1024 * 1024) { toast('Die Datei ist zu groß (höchstens 60 MB)', 'error'); return; }
+  toast(f.type === 'image/gif' ? 'Animierter Himmel wird erstellt …' : 'Himmel wird erstellt …', 'info', 4000);
+  try {
+    const data = await fileToDataUrl(f);
+    S.sky = await call('sky:upload', data, f.name.replace(/\.[^.]+$/, ''));
+    toast('Eigener Himmel gespeichert', 'ok', 2500);
+    render();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+PAGE_MOUNT.sky = () => {
+  if (!S.sky || !S.skyPresets) loadSky();
+  const input = $('#sky-file');
+  if (input) input.onchange = () => {
+    const f = input.files && input.files[0];
+    input.value = '';
+    uploadSkyFile(f);
+  };
+  const page = $('#page') || document.body;
+  page.ondragover = (e) => { if (S.page === 'sky') e.preventDefault(); };
+  page.ondrop = (e) => {
+    if (S.page !== 'sky') return;
+    e.preventDefault();
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && /^image\//.test(f.type)) uploadSkyFile(f);
+  };
+};
+
 PAGE_MOUNT.badges = () => {
   if (S.settings.badgeServer && (!S.badges || (!S.badges.users && !S.badges.loading && !S.badges.error))) loadBadges();
 };
@@ -1049,6 +1128,7 @@ PAGES.settings = () => {
     <h2 style="margin:18px 0 0">Spiel</h2>
     <div class="set-row stack"><div class="field"><span class="label">Arbeitsspeicher für neue Profile</span>
       <div class="mem"><input type="range" min="1024" max="16384" step="512" value="${s.memoryMb}" data-setting="memoryMb" data-input="mem-out"><output>${(s.memoryMb / 1024).toFixed(1)} GB</output></div></div></div>
+    ${switchRow('lyrics', 'Songtexte im Spiel', 'Der Launcher erkennt das Lied, das gerade läuft (Spotify, Browser, Apple Music …), und holt den Songtext von lrclib.net. Im Spiel zeigt ihn das Modul „Songtexte“.', s.lyrics !== false)}
     ${switchRow('fastStart', 'Schnellstart', 'Startet Minecraft schneller, auch mit vielen Mods: Dateien werden nicht bei jedem Start neu geprüft, Java lädt gespeicherte Klassen, und ModernFix und FerriteCore kommen einmalig in Fabric-Profile. Im Log steht danach, wie viele Sekunden der Start gedauert hat.', s.fastStart !== false)}
     ${switchRow('shareGameSettings', 'Spiel-Einstellungen in allen Profilen gleich', 'Was du im Spiel einstellst (Grafik, Ton, Tasten, Banana-Client-Module, HUD, Wegpunkte), gilt nach dem Beenden auch in allen anderen Profilen. Ressourcenpakete bleiben je Profil.', s.shareGameSettings !== false)}
     ${switchRow('openLogsOnLaunch', 'Log-Fenster beim Start öffnen', 'Zeigt die Ausgabe von Minecraft live in einem eigenen Fenster.', s.openLogsOnLaunch)}
@@ -1191,6 +1271,31 @@ const ACTIONS = {
   'skins-from-player': () => fromPlayerDialog(),
   'skins-player-save': () => savePlayerSkin(),
   'video-play': () => playVideo(),
+  'sky-upload': () => { const i = $('#sky-file'); if (i) i.click(); },
+  'sky-pick': async () => {
+    try {
+      const st = await call('sky:pick');
+      if (st) { S.sky = st; toast('Eigener Himmel gespeichert', 'ok', 2500); render(); }
+    } catch (e) { toast(e.message, 'error'); }
+  },
+  'sky-select': async (el) => {
+    S.sky = await call('sky:select', el.dataset.id);
+    render();
+  },
+  'sky-remove': async (el, e) => {
+    if (e) e.stopPropagation();
+    if (!(await confirmDialog({ title: 'Himmel löschen?', text: 'Der Himmel verschwindet aus allen Profilen.', ok: 'Löschen', danger: true }))) return;
+    S.sky = await call('sky:remove', el.dataset.id);
+    render();
+  },
+  'sky-preset': async (el) => {
+    S.sky = await call('sky:preset', el.dataset.id);
+    render();
+  },
+  'sky-off': async () => {
+    S.sky = await call('sky:off');
+    render();
+  },
   'video-close': () => window.api.call('video:close').catch(() => {}),
   'skins-edit': (el) => editSkinDialog(el.dataset.id),
   'skins-edit-save': (el) => saveSkinEdit(el.dataset.id),

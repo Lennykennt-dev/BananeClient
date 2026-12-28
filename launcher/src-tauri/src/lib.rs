@@ -21,6 +21,8 @@ pub mod video;
 pub mod importer;
 pub mod badges;
 pub mod shared_settings;
+pub mod sky;
+pub mod lyrics;
 
 #[cfg(test)]
 mod tests;
@@ -58,7 +60,7 @@ fn default_settings() -> Map<String, Value> {
     json!({
         "azureClientId": "", "curseforgeApiKey": "", "badgeServer": "", "badgeKey": "", "memoryMb": 4096, "openLogsOnLaunch": true,
         "minimizeOnLaunch": false, "clientJarPath": "", "javaPath": "", "showSnapshots": false,
-        "selectedProfile": null, "language": null, "gameLanguage": true, "shareGameSettings": true, "theme": "banane", "fastStart": true,
+        "selectedProfile": null, "language": null, "gameLanguage": true, "shareGameSettings": true, "theme": "banane", "fastStart": true, "sky": "", "lyrics": true,
     })
     .as_object()
     .cloned()
@@ -210,10 +212,143 @@ async fn sync_profile(profile_id: &str, progress: &Progress) {
             }
         }
     }
+    if let Err(e) = sync_sky(&p, progress).await {
+        toast("warn", format!("Eigener Himmel konnte nicht eingerichtet werden: {}", e.message));
+    }
     match content::sync_vulkan(&p, progress).await {
         Ok(Some(w)) => toast("warn", w),
         Ok(None) => {}
         Err(e) => toast("warn", format!("VulkanMod konnte nicht eingerichtet werden: {}", e.message)),
+    }
+}
+
+// ---------- Eigener Himmel ----------
+/// Kleinste Fabric-Loader-Version, die die Himmels-Mod braucht (aus ihrer fabric.mod.json).
+fn sky_loader_min(mc: &str) -> &'static str {
+    if mc.starts_with("26.") { "0.20.1" } else if sky::legacy(mc) { "0.14.0" } else { "0.17.2" }
+}
+
+fn version_lt(a: &str, b: &str) -> bool {
+    let parse = |s: &str| s.split(|c: char| !c.is_ascii_digit()).filter(|x| !x.is_empty()).map(|x| x.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>();
+    parse(a) < parse(b)
+}
+
+/// Himmel ins Profil legen (Zusatz-Mod mit allen Himmeln) oder entfernen, die Himmels-Mod einmalig dazuholen.
+async fn sync_sky(p: &profiles::Profile, progress: &Progress) -> Res<()> {
+    let dir = profiles::game_dir(p);
+    let selected = setting_str("sky");
+    let wanted = !selected.is_empty() && p.loader == "fabric" && !p.vulkan && sky::list().iter().any(|s| s.id == selected);
+    if !wanted {
+        sky::sync_profile(&dir, &sky::dir(), "", &p.mc_version)?;
+        return Ok(());
+    }
+    // Himmels-Mod: Nuit ab 1.21, FabricSkyBoxes für 1.20.1 (gleiches Modrinth-Projekt). Nur einmal je Version versuchen.
+    let tried_file = paths::cache(&["sky-mods.json"]);
+    let mut tried: Map<String, Value> = store::read_json::<Value>(&tried_file).and_then(|v| v.as_object().cloned()).unwrap_or_default();
+    let key = format!("{}:{}", p.id, p.mc_version);
+    if tried.get(&key).and_then(Value::as_bool) != Some(false) {
+        let ok = content::ensure_project(p, "nuit", "YBz7DOs8", &["nuit", "fabricskyboxes"], progress).await.is_ok();
+        tried.insert(key, json!(ok));
+        let _ = store::write_json(&tried_file, &Value::Object(tried));
+        if !ok {
+            toast("warn", format!("Für Minecraft {} gibt es noch keine Himmels-Mod. Dein Himmel erscheint, sobald es eine gibt.", p.mc_version));
+            return Ok(());
+        }
+        // Zu alter Fabric Loader würde den Start verhindern: dann auf den neuesten stellen
+        let min = sky_loader_min(&p.mc_version);
+        let current = p.loader_version.clone().unwrap_or_default();
+        if current.is_empty() || version_lt(&current, min) {
+            if let Ok(latest) = versions::latest_fabric_loader(&p.mc_version).await {
+                let _ = profiles::update(&p.id, &json!({ "loaderVersion": latest }));
+            }
+        }
+    }
+    sky::sync_profile(&dir, &sky::dir(), &selected, &p.mc_version)?;
+    Ok(())
+}
+
+/// Vorschaubild eines Himmels (wird einmal erzeugt und gespeichert).
+fn sky_thumb(s: &sky::Sky) -> Option<String> {
+    use base64::Engine;
+    let base = sky::dir();
+    let thumb = base.join(&s.id).join("thumb.png");
+    if !thumb.exists() {
+        let first = sky::frames_of(&base, s).into_iter().next()?;
+        let img = sky::decode_image(&std::fs::read(first).ok()?).ok()?;
+        let data = sky::preview_base64(&img, 300).ok()?;
+        let raw = base64::engine::general_purpose::STANDARD.decode(data.split(',').next_back()?).ok()?;
+        std::fs::write(&thumb, raw).ok()?;
+    }
+    let bytes = std::fs::read(&thumb).ok()?;
+    Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+}
+
+fn sky_state() -> Value {
+    let skies: Vec<Value> = sky::list()
+        .iter()
+        .map(|s| json!({ "id": s.id, "name": s.name, "animated": s.animated, "frames": s.frame_ms.len(), "preset": s.preset, "preview": sky_thumb(s) }))
+        .collect();
+    json!({ "selected": setting_str("sky"), "skies": skies })
+}
+
+fn select_sky(id: &str) -> Res<Value> {
+    set_settings(&json!({ "sky": id }))?;
+    Ok(sky_state())
+}
+
+fn file_stem(path: &std::path::Path) -> String {
+    path.file_stem().map(|s| s.to_string_lossy().chars().take(40).collect()).unwrap_or_else(|| "Himmel".into())
+}
+
+// ---------- Songtexte ----------
+fn lyrics_tracker() -> &'static Mutex<lyrics::Tracker> {
+    static T: OnceLock<Mutex<lyrics::Tracker>> = OnceLock::new();
+    T.get_or_init(|| Mutex::new(lyrics::Tracker::default()))
+}
+
+/// Läuft im Hintergrund: solange ein Spiel läuft, alle 1,5 Sekunden das laufende Lied abfragen und den Songtext ins Spiel legen.
+async fn lyrics_loop() {
+    loop {
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        if !get_settings()["lyrics"].as_bool().unwrap_or(true) {
+            lyrics::stop_watcher();
+            continue;
+        }
+        // Nur Profile, in denen das Modul „Songtexte“ an ist (die Mod legt dann config/bananeclient-lyrics-on an)
+        let profiles: Vec<String> = runs()
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|r| r.state == "running")
+            .map(|r| r.profile_id.clone())
+            .filter(|id| profiles::get(id).map(|p| profiles::game_dir(&p).join("config").join("bananeclient-lyrics-on").exists()).unwrap_or(false))
+            .collect();
+        if profiles.is_empty() {
+            lyrics::stop_watcher();
+            continue;
+        }
+        let player = tokio::task::spawn_blocking(lyrics::query_player).await.unwrap_or(lyrics::Player::Off);
+        let now = lyrics::now_ms();
+        let new_song = lyrics_tracker().lock().unwrap().update(&player, now);
+        if new_song {
+            let (artist, title) = {
+                let t = lyrics_tracker().lock().unwrap();
+                (t.artist.clone(), t.title.clone())
+            };
+            if let Ok((lines, synced)) = lyrics::fetch(&artist, &title).await {
+                let mut t = lyrics_tracker().lock().unwrap();
+                if t.artist == artist && t.title == title {
+                    t.lines = lines;
+                    t.synced = synced;
+                }
+            }
+        }
+        let data = lyrics_tracker().lock().unwrap().to_json(lyrics::now_ms());
+        for id in profiles {
+            if let Ok(p) = profiles::get(&id) {
+                let _ = lyrics::write_for_game(&profiles::game_dir(&p), &data);
+            }
+        }
     }
 }
 
@@ -879,6 +1014,54 @@ async fn dispatch(channel: &str, a: Vec<Value>) -> Res<Value> {
             rx.await.map_err(|_| Error::new("Fenster konnte nicht geöffnet werden"))??;
             json!(true)
         }
+        "sky:get" => sky_state(),
+        "sky:presets" => {
+            let mut out = Vec::new();
+            for (id, name) in sky::PRESETS {
+                let img = sky::preset(id, 48)?;
+                out.push(json!({ "id": id, "name": name, "preview": sky::preview_base64(&img, 144)? }));
+            }
+            json!(out)
+        }
+        "sky:preset" => {
+            let id = arg_s(&a, 0);
+            let s = tokio::task::spawn_blocking(move || sky::add_preset(&sky::dir(), &id)).await.map_err(|e| Error::new(e.to_string()))??;
+            select_sky(&s.id)?
+        }
+        "sky:pick" => {
+            let title = if setting_str("language") == "en" { "Choose a sky picture or GIF" } else { "Himmel-Bild oder GIF wählen" };
+            let Some(file) = pick_file(title, Some(("Bilder", &["png", "jpg", "jpeg", "webp", "gif", "bmp"][..]))).await else { return Ok(Value::Null) };
+            let bytes = std::fs::read(&file)?;
+            let name = file_stem(&file);
+            let s = tokio::task::spawn_blocking(move || sky::import_bytes(&sky::dir(), &name, &bytes)).await.map_err(|e| Error::new(e.to_string()))??;
+            select_sky(&s.id)?
+        }
+        "sky:upload" => {
+            // Datei aus der Oberfläche (Ziehen und Ablegen): Base64, beliebiges Bildformat oder GIF
+            use base64::Engine;
+            let raw = arg_s(&a, 0);
+            let name: String = arg_s(&a, 1).chars().take(40).collect();
+            let data = raw.split(',').next_back().unwrap_or("").trim().to_string();
+            let bytes = base64::engine::general_purpose::STANDARD.decode(data).map_err(|_| Error::new("Das Bild konnte nicht gelesen werden"))?;
+            let name = if name.trim().is_empty() { "Himmel".to_string() } else { name };
+            let s = tokio::task::spawn_blocking(move || sky::import_bytes(&sky::dir(), &name, &bytes)).await.map_err(|e| Error::new(e.to_string()))??;
+            select_sky(&s.id)?
+        }
+        "sky:select" => select_sky(&arg_s(&a, 0))?,
+        "sky:remove" => {
+            let id = arg_s(&a, 0);
+            sky::remove(&sky::dir(), &id)?;
+            if setting_str("sky") == id {
+                let next = sky::list().first().map(|s| s.id.clone()).unwrap_or_default();
+                set_settings(&json!({ "sky": next }))?;
+            }
+            sky_state()
+        }
+        "sky:rename" => {
+            sky::rename(&sky::dir(), &arg_s(&a, 0), &arg_s(&a, 1))?;
+            sky_state()
+        }
+        "sky:off" => select_sky("")?,
         "video:close" => {
             if let Some(w) = app().get_webview_window("video") {
                 let _ = w.destroy();
@@ -915,6 +1098,7 @@ pub fn run() {
             let data = app.path().data_dir().or_else(|_| app.path().home_dir())?;
             paths::init(&data);
             create_main_window(app.handle())?;
+            tauri::async_runtime::spawn(lyrics_loop());
             Ok(())
         })
         .run(tauri::generate_context!())

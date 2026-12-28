@@ -183,7 +183,7 @@ GitHub Desktop auf *Commit to main* und *Push origin* und startest dann wieder "
 | **C** (halten) | Zoom |
 | **B** | Neuer Wegpunkt genau da, wo du stehst |
 | **N** | Wegpunkt-Liste: suchen, ein-/ausblenden, bearbeiten, löschen |
-| **Linke Alt-Taste** (halten) | Freelook: dich von allen Seiten anschauen (Modul *Freelook* muss an sein) |
+| **Linke Alt-Taste** (halten) | Freelook: Kamera hinter dich, mit der Maus um dich herum schauen, dabei weiterlaufen (Modul *Freelook* muss an sein) |
 | **F4** | Freecam an/aus |
 | `/wp add <Name>`, `/wp del <Name>`, `/wp list`, `/wp clear` | Wegpunkte per Befehl |
 
@@ -287,7 +287,9 @@ Abdunkeln ein. Ausgeschaltet ist das Menü wieder deckend.
 
 | Modul | Was es macht |
 |---|---|
-| *Freelook* | Taste halten (linke Alt), mit der Maus um dich herum schauen, du läufst weiter geradeaus. Halten oder Umschalten. |
+| *Freelook* | Taste halten (linke Alt): Die Kamera geht hinter dich (oder vor dich, Einstellung *Ansicht*), du siehst dich selbst und schaust mit der Maus herum. Mit WASD läufst du ganz normal weiter. Halten oder Umschalten. |
+| *Eigener Himmel* | Dein Himmel aus dem Launcher (Seite **Himmel**), auch animiert. Im Modul wählst du den Himmel und ob Sonne, Mond & Sterne zu sehen sind. |
+| *Songtexte* | Der Text der Musik, die gerade läuft (Spotify, Browser, Apple Music …), schwebt um dich herum, vor dir oder unten am Bildschirm. |
 | *Toggle Sneak* | Schleich-Taste einmal drücken, Schleichen bleibt an. Nochmal drücken = aus. |
 | *Kamera-Effekte* | Kein Wackeln bei Schaden (No Hurt Cam), kein Kopfwippen, kein Sprint-Zoom, kein Übelkeit-Wabern, kein Dunkelheit-Pulsieren, kein Blitz-Flackern, Verzauberungs-Glanz einstellbar. |
 | *Wetter & Zeit* | Wetter (immer klar, Regen, Gewitter) und Tageszeit nur bei dir. Der Server merkt nichts. |
@@ -300,6 +302,25 @@ Abdunkeln ein. Ausgeschaltet ist das Menü wieder deckend.
 | *Aufgesammelt* | Zeigt kurz „+3 Erde“, wenn Items ins Inventar kommen. |
 | *Haltbarkeits-Warnung* | Warnt, wenn Rüstung oder Werkzeug fast kaputt ist. |
 | *Kills*, *Beste Combo* | PvP-Zähler für diese Sitzung. |
+
+**Eigener Himmel** (Launcher → **Himmel**):
+1. Auf **Bild oder GIF hinzufügen** klicken (oder die Datei auf die Seite ziehen) oder eine **Vorlage** anklicken.
+   - Panorama (doppelt so breit wie hoch): wird genau auf den Himmel umgerechnet.
+   - Fertige Skybox (3 : 2, Raster wie bei OptiFine: oben *unten, oben, Süden*, unten *Westen, Norden, Osten*): wird direkt übernommen.
+   - Jedes andere Foto: läuft als Band rund um den Horizont.
+   - **Animiertes GIF**: wird ein animierter Himmel (bis 48 Bilder, mit den Zeiten aus dem GIF).
+2. Den gewünschten Himmel anklicken (gelber Rand = aktiv). Mit dem kleinen **x** löschst du einen.
+3. Spiel starten. Der Launcher legt alle Himmel als kleine Zusatz-Mod (`mods/bananeclient-sky.jar`) in Fabric-Profile
+   und lädt einmal die Himmels-Mod **Nuit** (für 1.20.1: **FabricSkyBoxes**). Ist der Fabric Loader dafür zu alt,
+   stellt er ihn auf den neuesten.
+4. Im Spiel: Modul **Eigener Himmel** → *Himmel* wechseln, *Sonne, Mond & Sterne* an/aus. Das geht sofort, ohne Neuladen.
+Nur du siehst den Himmel. Gezeichnet wird er nur in der Oberwelt.
+
+**Songtexte**: Modul **Songtexte** im Spiel einschalten. Solange es an ist, schaut der Launcher, welches Lied läuft
+(Windows: über die Medien-Steuerung von Windows, also Spotify, Browser, Apple Music …; sonst über Spotify), und holt
+den zeitlich passenden Text kostenlos von lrclib.net. Im Modul: *Anzeige* (um dich herum, vor dir, unten am
+Bildschirm), Größe, Farbe, nächste Zeile, Liedtitel und *Versatz*, falls der Text etwas zu früh oder zu spät kommt.
+Im Launcher kann man es unter *Einstellungen → Songtexte im Spiel* ganz ausschalten.
 
 **HUD bearbeiten** rastet jetzt ein: Kanten und Mitte springen an Bildschirmrand, Bildschirmmitte und an andere
 HUD-Elemente, sobald sie näher als 5 Pixel sind (gelbe Linie).
