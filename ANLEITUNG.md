@@ -318,8 +318,10 @@ Nur du siehst den Himmel. Gezeichnet wird er nur in der Oberwelt.
 
 **Songtexte**: Modul **Songtexte** im Spiel einschalten. Solange es an ist, schaut der Launcher, welches Lied läuft
 (Windows: über die Medien-Steuerung von Windows, also Spotify, Browser, Apple Music …; sonst über Spotify), und holt
-den zeitlich passenden Text kostenlos von lrclib.net. Im Modul: *Anzeige* (um dich herum, vor dir, unten am
-Bildschirm), Größe, Farbe, nächste Zeile, Liedtitel und *Versatz*, falls der Text etwas zu früh oder zu spät kommt.
+den zeitlich passenden Text kostenlos von lrclib.net. Zeilen gleiten weich ein und aus, der gesungene Teil füllt sich
+wie beim Karaoke in der Akzentfarbe, und der Text folgt deinem Blick gedämpft, ohne zu ruckeln. Im Modul: *Anzeige*
+(vor dir schwebend, rundherum, unten am Bildschirm), Abstand, Bewegung, Größe, Farbe, *Karaoke-Effekt*,
+*Hintergrund*, nächste Zeile, Liedtitel und *Versatz*, falls der Text etwas zu früh oder zu spät kommt.
 Im Launcher kann man es unter *Einstellungen → Songtexte im Spiel* ganz ausschalten.
 
 **HUD bearbeiten** rastet jetzt ein: Kanten und Mitte springen an Bildschirmrand, Bildschirmmitte und an andere

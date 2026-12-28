@@ -17,10 +17,12 @@ import bananeclient.Setting;
 public class LyricsModule extends Module {
 	private static LyricsModule instance;
 
-	public final Setting mode = add(Setting.choice("Anzeige", 0, "Um dich herum", "Vor dir schwebend", "Unten am Bildschirm"));
+	public final Setting mode = add(Setting.choice("Anzeige", 0, "Vor dir schwebend", "Rundherum (dreht sich)", "Unten am Bildschirm"));
 	public final Setting radius = add(Setting.number("Abstand", 3, 1.5, 6, 0.5));
 	public final Setting copies = add(Setting.number("Anzahl rundherum", 3, 1, 4, 1));
-	public final Setting speed = add(Setting.number("Drehtempo", 1, 0, 4, 0.5));
+	public final Setting karaoke = add(Setting.bool("Karaoke-Effekt", true));
+	public final Setting background = add(Setting.bool("Hintergrund", false));
+	public final Setting speed = add(Setting.number("Bewegung", 1, 0, 4, 0.5));
 	public final Setting size = add(Setting.number("Größe", 1.2, 0.5, 3, 0.1));
 	public final Setting color = add(Setting.choice("Farbe", Palette.THEME, Palette.NAMES));
 	public final Setting next = add(Setting.bool("Nächste Zeile zeigen", true));

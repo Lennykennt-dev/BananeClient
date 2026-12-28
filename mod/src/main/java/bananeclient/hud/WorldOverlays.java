@@ -3,7 +3,6 @@ package bananeclient.hud;
 
 import bananeclient.Palette;
 import bananeclient.modules.ChunkBordersModule;
-import bananeclient.LyricsData;
 import bananeclient.modules.LightOverlayModule;
 import bananeclient.modules.LyricsModule;
 import bananeclient.modules.TntTimerModule;
@@ -46,73 +45,7 @@ public final class WorldOverlays {
 		if (chunks != null) chunks(g, mc, chunks);
 		if (light != null) light(g, mc, light);
 		if (tnt != null) tnt(g, mc, tnt);
-		if (lyrics != null) lyrics(g, mc, lyrics, c);
-	}
-
-	/** Songtext: aktuelle Zeile (und leise die naechste) schwebt um dich herum, vor dir oder unten am Bildschirm. */
-	private static void lyrics(GuiGraphics g, Minecraft mc, LyricsModule m, Vec3 camPos) {
-		LyricsData.poll();
-		if (!LyricsData.active()) return;
-		long pos = LyricsData.position(Math.round(m.offset.num() * 1000));
-		int idx = LyricsData.lineIndex(pos);
-		String cur, nxt;
-		if (LyricsData.count() == 0 || !LyricsData.synced) {
-			// ohne Zeitangaben: nur Liedtitel
-			cur = "♪ " + LyricsData.title + (LyricsData.artist.isEmpty() ? "" : " – " + LyricsData.artist);
-			nxt = "";
-		} else {
-			cur = idx < 0 ? "♪ " + LyricsData.title : LyricsData.line(idx);
-			nxt = m.next.bool() ? LyricsData.line(idx + 1) : "";
-			if (cur.isBlank()) cur = "♪";
-		}
-		if (!LyricsData.playing) cur = "❚❚ " + cur;
-		String head = m.showTitle.bool() ? LyricsData.title + (LyricsData.artist.isEmpty() ? "" : " – " + LyricsData.artist) : "";
-		// neue Zeile in 250 ms einblenden
-		long age = LyricsData.lineAge(idx, pos);
-		int alpha = idx >= 0 && age < 250 ? (int) (80 + 175 * age / 250) : 255;
-		int col = Palette.withAlpha(Palette.get(m.color.choice(), 0), alpha);
-		Font font = mc.font;
-		float size = (float) m.size.num();
-
-		if (m.mode.choice() == 2) {
-			int y = g.guiHeight() - 72;
-			drawBlock(g, font, g.guiWidth() / 2f, y, size, head, cur, nxt, col);
-			return;
-		}
-		double eyeY = mc.player.getEyeY() + 0.35;
-		double px = mc.player.getX(), pz = mc.player.getZ();
-		double t = System.currentTimeMillis() / 1000.0;
-		if (m.mode.choice() == 1) {
-			// vor dir, leicht hin und her schwebend
-			double yaw = Math.toRadians(mc.player.getYRot() + Math.sin(t * 0.6) * 12.0);
-			double r = m.radius.num();
-			double[] a = WaypointRenderer.project(px - Math.sin(yaw) * r, eyeY + Math.sin(t * 0.9) * 0.15, pz + Math.cos(yaw) * r);
-			if (a != null) drawBlock(g, font, (float) a[0], (float) a[1], (float) (size * 3.0 / Math.max(1.0, a[2])), head, cur, nxt, col);
-			return;
-		}
-		int n = (int) m.copies.num();
-		double r = m.radius.num();
-		for (int i = 0; i < n; i++) {
-			double ang = t * 0.25 * m.speed.num() + i * (Math.PI * 2 / n);
-			double x = px + Math.cos(ang) * r, z = pz + Math.sin(ang) * r;
-			double y = eyeY + Math.sin(t * 1.3 + i) * 0.12;
-			double[] a = WaypointRenderer.project(x, y, z);
-			if (a == null) continue;
-			drawBlock(g, font, (float) a[0], (float) a[1], (float) (size * 3.0 / Math.max(1.0, a[2])), head, cur, nxt, col);
-		}
-	}
-
-	private static void drawBlock(GuiGraphics g, Font font, float x, float y, float scale, String head, String cur, String nxt, int col) {
-		scale = Math.max(0.35f, Math.min(4f, scale));
-		g.pose().pushMatrix();
-		g.pose().translate(x, y);
-		g.pose().scale(scale, scale);
-		int w = font.width(cur);
-		int top = head.isEmpty() ? 0 : -11;
-		if (!head.isEmpty()) g.drawString(font, head, -font.width(head) / 2, top - 1, 0xB0FFFFFF, true);
-		g.drawString(font, cur, -w / 2, 0, col, true);
-		if (!nxt.isEmpty()) g.drawString(font, nxt, -font.width(nxt) / 2, 11, 0x90FFFFFF, true);
-		g.pose().popMatrix();
+		if (lyrics != null) LyricsRenderer.render(g, mc, lyrics, c);
 	}
 
 	private static void chunks(GuiGraphics g, Minecraft mc, ChunkBordersModule m) {

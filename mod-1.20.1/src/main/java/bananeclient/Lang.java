@@ -542,6 +542,8 @@ public final class Lang {
 			Map.entry("Taste halten und dich von allen Seiten anschauen, dabei weiterlaufen (Standard: linke Alt-Taste)", "Hold the key to look at yourself from all sides while you keep walking (default: left Alt)"),
 			Map.entry("Von hinten", "From behind"),
 			Map.entry("Von vorne", "From the front"),
+			Map.entry("Karaoke-Effekt", "Karaoke effect"),
+			Map.entry("Rundherum (dreht sich)", "All around (rotating)"),
 			Map.entry("Über dem Kopf", "Above the head"),
 			Map.entry("In der Tab-Liste", "In the tab list"),
 			Map.entry("Mich als Banana-Spieler zeigen", "Show me as a Banana player"));

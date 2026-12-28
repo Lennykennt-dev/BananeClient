@@ -97,6 +97,11 @@ public final class LyricsData {
 		return i >= 0 && i < TIMES.size() ? pos - TIMES.get(i)[0] : 0;
 	}
 
+	/** Startzeit der Zeile nach i (ms) oder -1. */
+	public static long nextStart(int i) {
+		return i + 1 >= 0 && i + 1 < TIMES.size() ? TIMES.get(i + 1)[0] : -1;
+	}
+
 	public static int count() {
 		return TEXTS.size();
 	}
