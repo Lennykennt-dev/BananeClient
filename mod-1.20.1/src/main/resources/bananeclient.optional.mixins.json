@@ -1,0 +1,16 @@
+{
+	"required": false,
+	"package": "bananeclient.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"client": [
+		"OptionInstanceAccessor",
+		"EntityTurnMixin",
+		"HandLowerMixin",
+		"FireLowerMixin",
+		"GuiMixin",
+		"BossOverlayMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

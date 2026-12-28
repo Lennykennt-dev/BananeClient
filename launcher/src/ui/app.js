@@ -74,7 +74,7 @@ const quiet = (channel, ...args) => window.api.call(channel, ...args).catch(() =
 const selectedProfile = () => S.profiles.find((p) => p.id === (S.settings && S.settings.selectedProfile)) || S.profiles[0] || null;
 const activeAccount = () => S.accounts.accounts.find((a) => a.uuid === S.accounts.selected) || null;
 const isRunning = (profileId) => S.running.some((r) => r.profileId === profileId && r.state !== 'exited');
-const clientVersions = () => (S.info && S.info.clientModVersions) || ['1.21.11', '26.4'];
+const clientVersions = () => (S.info && S.info.clientModVersions) || ['1.20.1', '1.21.11', '26.4'];
 const usesClientMod = (p) => Boolean(p) && p.loader === 'fabric' && clientVersions().includes(p.mcVersion);
 const clientJarFor = (p) => Boolean(S.info && S.info.clientJars && S.info.clientJars[p.mcVersion]);
 const vulkanBuiltin = (mc) => { const m = /^(\d+)\.(\d+)/.exec(mc || ''); return Boolean(m) && (Number(m[1]) > 26 || (Number(m[1]) === 26 && Number(m[2]) >= 4)); };
@@ -231,14 +231,14 @@ PAGES.home = () => {
   const acc = activeAccount();
   if (!p) {
     return `<div class="page-head"><div><h1>Willkommen</h1><p class="lead">Leg dein erstes Profil an. Ein Profil ist eine Minecraft-Version mit eigenen Mods, Ressourcenpaketen und Welten.</p></div></div>
-      <div class="empty"><h2>Noch kein Profil</h2><p>Für Banane Client wähle Fabric und Minecraft 1.21.11 oder 26.4.</p>
+      <div class="empty"><h2>Noch kein Profil</h2><p>Für Banane Client wähle Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4.</p>
       <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" data-action="new-profile">${icon('plus', 16)}Profil erstellen</button>
       <button class="btn" data-action="import-modpack">${icon('upload', 16)}Modpack importieren</button></div></div>`;
   }
   const notices = [];
   if (!acc) notices.push(`<div class="notice info">${icon('user', 18)}<div class="grow">Zum Spielen brauchst du einen Microsoft-Account mit Minecraft Java Edition.</div><button class="btn sm primary" data-action="add-account">Anmelden</button></div>`);
   if (usesClientMod(p) && S.info && !clientJarFor(p)) notices.push(`<div class="notice">${icon('alert', 18)}<div class="grow">Die Banane-Client-Mod wurde nicht gefunden. Das Spiel startet trotzdem, aber ohne Client-Menü.</div><button class="btn sm" data-action="nav" data-page="settings">Einstellungen</button></div>`);
-  if (!usesClientMod(p)) notices.push(`<div class="notice info">${icon('sparkles', 18)}<div class="grow">Die Banane-Client-Mod läuft nur in Fabric-Profilen mit Minecraft 1.21.11 oder 26.4. In diesem Profil startet Minecraft ohne Client-Menü.</div><button class="btn sm" data-action="new-profile">Passendes Profil erstellen</button></div>`);
+  if (!usesClientMod(p)) notices.push(`<div class="notice info">${icon('sparkles', 18)}<div class="grow">Die Banane-Client-Mod läuft nur in Fabric-Profilen mit Minecraft 1.20.1, 1.21.11 oder 26.4. In diesem Profil startet Minecraft ohne Client-Menü.</div><button class="btn sm" data-action="new-profile">Passendes Profil erstellen</button></div>`);
   const others = S.profiles.slice(0, 6);
   return `${notices.length ? `<div class="settings" style="max-width:none;margin-bottom:18px">${notices.join('')}</div>` : ''}
   <div class="hero" style="--hero-color:${esc(p.color)}">
@@ -400,7 +400,7 @@ function profileSettings(p) {
     ? `<div class="notice info">${icon('sparkles', 18)}<div>Minecraft ${esc(p.mcVersion)} rendert schon von sich aus mit Vulkan. VulkanMod ist hier nicht nötig.</div></div>`
     : `<div class="set-row"><div class="txt"><b>Vulkan-Renderer (VulkanMod)</b><span>Ersetzt OpenGL durch Vulkan und bringt oft mehr FPS. Sodium, Iris und ImmediatelyFast werden dafür automatisch pausiert, Shader gehen dann nicht.</span></div>
       <label class="switch"><input type="checkbox" name="vulkan" ${p.vulkan ? 'checked' : ''} aria-label="Vulkan-Renderer"><span></span></label></div>`) : ''}
-    ${showClient ? '<div class="notice info">' + icon('sparkles', 18) + '<div>Die Banane-Client-Mod wird in dieses Profil bei jedem Start automatisch eingebunden.</div></div>' : `<div class="notice">${icon('alert', 18)}<div class="grow">Die Banane-Client-Mod ist für Fabric mit Minecraft 1.21.11 und 26.4 gebaut und läuft in diesem Profil nicht. Stell oben Loader und Version um, damit sie automatisch eingebunden wird.</div></div>`}
+    ${showClient ? '<div class="notice info">' + icon('sparkles', 18) + '<div>Die Banane-Client-Mod wird in dieses Profil bei jedem Start automatisch eingebunden.</div></div>' : `<div class="notice">${icon('alert', 18)}<div class="grow">Die Banane-Client-Mod ist für Fabric mit Minecraft 1.20.1, 1.21.11 und 26.4 gebaut und läuft in diesem Profil nicht. Stell oben Loader und Version um, damit sie automatisch eingebunden wird.</div></div>`}
     <div class="row" style="justify-content:space-between">
       <button type="button" class="btn danger" data-action="delete-profile" data-id="${esc(p.id)}">${icon('trash', 16)}Profil löschen</button>
       <button type="submit" class="btn primary">${icon('check', 16)}Änderungen speichern</button>
@@ -916,7 +916,7 @@ async function saveSetting(key, value) {
 
 // ---------- Profil erstellen ----------
 async function newProfileDialog() {
-  openModal(`<h2>Neues Profil</h2><p class="muted" style="margin:0">Wähle Version und Loader. Für Banane Client: Fabric mit Minecraft 1.21.11 oder 26.4.</p>
+  openModal(`<h2>Neues Profil</h2><p class="muted" style="margin:0">Wähle Version und Loader. Für Banane Client: Fabric mit Minecraft 1.20.1, 1.21.11 oder 26.4.</p>
     <form id="np-form"><div class="body">
       <div class="field"><label for="np-name">Name</label><input class="input" id="np-name" name="name" maxlength="40" placeholder="z. B. PvP" required></div>
       <div class="two">
@@ -926,7 +926,7 @@ async function newProfileDialog() {
       <label class="check" id="np-rec-row"><label class="switch"><input type="checkbox" name="recommended" checked><span></span></label>
         <div><b>Empfohlene Mods installieren</b><span>Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling und Mod Menu für mehr FPS.</span></div></label>
       <div class="notice info" id="np-client">${icon('sparkles', 18)}<div>Die Banane-Client-Mod wird bei diesem Profil automatisch eingebunden.</div></div>
-      <div class="notice" id="np-noclient" hidden>${icon('alert', 18)}<div>Die Banane-Client-Mod läuft nur mit Fabric und Minecraft 1.21.11 oder 26.4. Mit dieser Auswahl startet das Profil ohne sie.</div></div>
+      <div class="notice" id="np-noclient" hidden>${icon('alert', 18)}<div>Die Banane-Client-Mod läuft nur mit Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4. Mit dieser Auswahl startet das Profil ohne sie.</div></div>
       <div class="hint" id="np-status" data-task-text></div>
     </div>
     <div class="foot"><button type="button" class="btn ghost" data-action="modal-cancel">Abbrechen</button><button type="submit" class="btn primary" id="np-submit">${icon('plus', 16)}Profil erstellen</button></div></form>`, async (modal) => {

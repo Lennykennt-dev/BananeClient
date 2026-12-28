@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "bananeclient",
+	"version": "${version}",
+	"name": "Banane Client",
+	"description": "Sauberer PvP- und Komfort-Client: 50+ Module, frei verschiebbares HUD, Wegpunkte, Zoom, Fullbright und FPS-Boost.",
+	"authors": ["Lennykennt"],
+	"license": "LicenseRef-Proprietary",
+	"icon": "assets/bananeclient/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["bananeclient.BananeClient"]
+	},
+	"mixins": [
+		{ "config": "bananeclient.mixins.json", "environment": "client" },
+		{ "config": "bananeclient.optional.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.18.1",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
+		"fabric-api": "*"
+	}
+}

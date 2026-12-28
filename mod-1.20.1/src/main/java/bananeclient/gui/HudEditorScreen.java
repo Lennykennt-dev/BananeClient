@@ -1,0 +1,229 @@
+/* Banane Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
+package bananeclient.gui;
+
+import java.util.ArrayList;
+import java.util.List;
+import bananeclient.Config;
+import bananeclient.Lang;
+import bananeclient.Module;
+import bananeclient.ModuleManager;
+import bananeclient.Palette;
+import bananeclient.hud.Movable;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/**
+ * HUD-Editor: Das Menue ist ausgeblendet, alle aktiven Elemente lassen sich mit der Maus verschieben.
+ * Mausrad = Groesse, Rechtsklick = Einstellungen. Griffe am Rand: Breite, Hoehe und Groesse ziehen.
+ */
+public class HudEditorScreen extends Screen {
+	private final Screen parent;
+	private Movable dragging, selected, resizing;
+	private int resizeEdge;
+	private static final int GRIP = 4;
+	private SettingsPanel panel;
+	private Button doneButton, resetButton;
+
+	public HudEditorScreen(Screen parent) {
+		super(Component.literal("HUD bearbeiten"));
+		this.parent = parent;
+	}
+
+	private List<Movable> movables() {
+		List<Movable> out = new ArrayList<>();
+		for (Module m : ModuleManager.all()) {
+			if (m instanceof Movable mv && m.isEnabled()) out.add(mv);
+		}
+		return out;
+	}
+
+	@Override
+	protected void init() {
+		doneButton = addRenderableWidget(Button.builder(Component.literal(Lang.t("Fertig")), b -> onClose())
+				.bounds(this.width / 2 - 104, this.height - 28, 100, 20).build());
+		resetButton = addRenderableWidget(Button.builder(Component.literal(Lang.t("Alles zurücksetzen")), b -> {
+			for (Movable m : movables()) m.module().resetExtra();
+			Config.save();
+		}).bounds(this.width / 2 + 4, this.height - 28, 100, 20).build());
+		updateButtons();
+	}
+
+	private void updateButtons() {
+		if (doneButton != null) doneButton.visible = panel == null;
+		if (resetButton != null) resetButton.visible = panel == null;
+	}
+
+	/** Kein dunkler Hintergrund: man sieht Welt und HUD wie im Spiel. */
+	@Override
+	public void renderBackground(GuiGraphics g) {
+	}
+
+	@Override
+	public void render(GuiGraphics g, int mx, int my, float delta) {
+		// Hilfslinien beim Ziehen
+		if (dragging != null) {
+			g.fill(this.width / 2, 0, this.width / 2 + 1, this.height, 0x40FFFFFF);
+			g.fill(0, this.height / 2, this.width, this.height / 2 + 1, 0x40FFFFFF);
+		}
+		Movable hovered = panel == null ? at(mx, my) : null;
+		for (Movable m : movables()) {
+			try {
+				m.preview(g, this.width, this.height);
+			} catch (Exception ignored) {
+				// Vorschau darf den Editor nie abstuerzen lassen
+			}
+			int[] r = m.rect(this.width, this.height);
+			boolean sel = m == selected || m == dragging;
+			int frame = sel ? Palette.ACCENT : (m == hovered ? 0xCCFFFFFF : 0x55FFFFFF);
+			Ui.outline(g, r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, frame);
+			if (m.resizable() && (sel || m == hovered || m == resizing)) drawGrips(g, r, edge(m, mx, my));
+			if (sel || m == hovered) {
+				String t = Lang.t(m.module().name);
+				int ty = r[1] - 11 >= 0 ? r[1] - 11 : r[1] + r[3] + 2;
+				g.fill(r[0] - 1, ty - 1, r[0] + this.font.width(t) + 3, ty + 9, 0xCC000000);
+				g.drawString(this.font, t, r[0] + 1, ty, sel ? Palette.ACCENT : 0xFFFFFFFF, false);
+			}
+		}
+		if (panel == null) {
+			String help = Lang.t("Ziehen: verschieben  ·  Rand ziehen: länger/höher  ·  Mausrad: Größe  ·  Rechtsklick: Einstellungen");
+			int hw = this.font.width(help);
+			g.fill(this.width / 2 - hw / 2 - 6, this.height - 46, this.width / 2 + hw / 2 + 6, this.height - 34, 0xAA000000);
+			g.drawCenteredString(this.font, help, this.width / 2, this.height - 44, 0xFFFFFFFF);
+		}
+		super.render(g, mx, my, delta);
+		if (panel != null) panel.render(g, this.font, this.width, this.height, mx, my);
+	}
+
+	/** Griffe: rechts (Breite), unten (Hoehe), Ecke (alles groesser). Der Griff unter der Maus leuchtet. */
+	private void drawGrips(GuiGraphics g, int[] r, int hot) {
+		int x1 = r[0] + r[2], y1 = r[1] + r[3];
+		int cy = r[1] + r[3] / 2, cx = r[0] + r[2] / 2;
+		int c1 = hot == 1 ? 0xFFFFFFFF : Palette.ACCENT, c2 = hot == 2 ? 0xFFFFFFFF : Palette.ACCENT, c3 = hot == 3 ? 0xFFFFFFFF : Palette.ACCENT;
+		g.fill(x1, cy - 4, x1 + 2, cy + 4, c1);
+		g.fill(cx - 4, y1, cx + 4, y1 + 2, c2);
+		g.fill(x1 - 2, y1 - 2, x1 + 3, y1 + 3, 0xFF000000);
+		g.fill(x1 - 1, y1 - 1, x1 + 2, y1 + 2, c3);
+	}
+
+	/** Welcher Griff liegt unter der Maus? 0 = keiner, 1 = rechte Kante, 2 = untere Kante, 3 = Ecke. */
+	private int edge(Movable m, double mx, double my) {
+		if (m == null || !m.resizable()) return 0;
+		int[] r = m.rect(this.width, this.height);
+		int x1 = r[0] + r[2], y1 = r[1] + r[3];
+		boolean nearRight = Math.abs(mx - x1) <= GRIP && my >= r[1] - GRIP && my <= y1 + GRIP;
+		boolean nearBottom = Math.abs(my - y1) <= GRIP && mx >= r[0] - GRIP && mx <= x1 + GRIP;
+		if (nearRight && nearBottom) return 3;
+		if (nearRight) return 1;
+		if (nearBottom) return 2;
+		return 0;
+	}
+
+	/** Griff eines Elements unter der Maus (ausgewaehlte zuerst). */
+	private Movable gripAt(double mx, double my) {
+		if (selected != null && movables().contains(selected) && edge(selected, mx, my) != 0) return selected;
+		List<Movable> list = movables();
+		for (int i = list.size() - 1; i >= 0; i--) {
+			if (edge(list.get(i), mx, my) != 0) return list.get(i);
+		}
+		return null;
+	}
+
+	private Movable at(double mx, double my) {
+		List<Movable> list = movables();
+		for (int i = list.size() - 1; i >= 0; i--) {
+			Movable m = list.get(i);
+			if (Ui.in(m.rect(this.width, this.height), mx, my)) return m;
+		}
+		return null;
+	}
+
+	@Override
+	public boolean mouseClicked(double eventX, double eventY, int eventButton) {
+		if (panel != null) {
+			if (panel.click(this.width, this.height, eventX, eventY, eventButton) == SettingsPanel.Result.CLOSE) {
+				panel = null;
+				updateButtons();
+			}
+			return true;
+		}
+		if (super.mouseClicked(eventX, eventY, eventButton)) return true;
+		if (eventButton == 0) {
+			Movable grip = gripAt(eventX, eventY);
+			if (grip != null) {
+				resizing = selected = grip;
+				resizeEdge = edge(grip, eventX, eventY);
+				return true;
+			}
+		}
+		Movable m = at(eventX, eventY);
+		if (eventButton == 0) {
+			dragging = selected = m;
+			return m != null;
+		}
+		if (eventButton == 1 && m != null) {
+			selected = m;
+			panel = new SettingsPanel(m.module());
+			updateButtons();
+			return true;
+		}
+		return false;
+	}
+
+	@Override
+	public boolean mouseDragged(double eventX, double eventY, int eventButton, double dragX, double dragY) {
+		if (panel != null) return panel.drag(this.width, this.height, eventX);
+		if (resizing != null) {
+			resizing.resize(resizeEdge, eventX, eventY, this.width, this.height);
+			return true;
+		}
+		if (dragging != null) {
+			dragging.drag(dragX, dragY, this.width, this.height);
+			return true;
+		}
+		return super.mouseDragged(eventX, eventY, eventButton, dragX, dragY);
+	}
+
+	@Override
+	public boolean mouseReleased(double eventX, double eventY, int eventButton) {
+		if (panel != null) panel.release();
+		if (dragging != null || resizing != null) {
+			dragging = null;
+			resizing = null;
+			Config.save();
+		}
+		return super.mouseReleased(eventX, eventY, eventButton);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mx, double my, double sy) {
+		double sx = 0;
+		if (panel == null && sy != 0) {
+			Movable m = at(mx, my);
+			if (m != null) {
+				m.scroll(sy);
+				Config.save();
+				return true;
+			}
+		}
+		return super.mouseScrolled(mx, my, sy);
+	}
+
+	@Override
+	public void onClose() {
+		if (panel != null) {
+			panel = null;
+			updateButtons();
+			Config.save();
+			return;
+		}
+		Config.save();
+		if (this.minecraft != null) this.minecraft.setScreen(parent);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+}

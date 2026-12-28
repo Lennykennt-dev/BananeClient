@@ -13,7 +13,7 @@ jobs:
       # Beide Mods immer zu Ende bauen, auch wenn eine scheitert
       fail-fast: false
       matrix:
-        dir: [mod, mod-26.4]
+        dir: [mod, mod-26.4, mod-1.20.1]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5

@@ -5,16 +5,16 @@ Rechteinhaber in Lizenz und Dateiköpfen ist **Lennykennt**. Den schnellsten Weg
 beschreibt Abschnitt 5: Dort baut GitHub alles automatisch, du brauchst weder IntelliJ noch Rust oder Node.js.
 
 Der Client besteht aus drei Teilen: dem **Launcher** (in Rust mit Tauri geschrieben), der **Mod** für
-Minecraft **1.21.11** (Ordner `mod`) und der Mod für Minecraft **26.4** mit Mojangs neuem Vulkan-Renderer
-(Ordner `mod-26.4`). Die Mod selbst ist Java, weil Minecraft Java Edition nur Java-Mods laden kann.
+Minecraft **1.21.11** (Ordner `mod`), der Mod für Minecraft **26.4** mit Mojangs neuem Vulkan-Renderer
+(Ordner `mod-26.4`) und der Mod für Minecraft **1.20.1** (Ordner `mod-1.20.1`). Die Mod selbst ist Java, weil Minecraft Java Edition nur Java-Mods laden kann.
 
 ## 1. Die Mods bauen (IntelliJ IDEA)
 
-1. **IntelliJ IDEA Community** installieren und den Ordner `mod` (für 1.21.11) oder `mod-26.4` (für 26.4) öffnen
+1. **IntelliJ IDEA Community** installieren und den Ordner `mod` (für 1.21.11), `mod-26.4` (für 26.4) oder `mod-1.20.1` (für 1.20.1) öffnen
    (*File → Open*, dann *Trust Project*).
 2. *File → Project Structure → Project → SDK*: **Download JDK** wählen, Version **25**, Anbieter Eclipse Temurin.
    (Das Projekt basiert auf der offiziellen Fabric-Vorlage für 1.21.11. Deren Build-Werkzeug braucht Java 25;
-   die Mod für 1.21.11 wird trotzdem für Java 21 gebaut, das Minecraft 1.21.11 nutzt. Minecraft 26.4 nutzt Java 25.)
+   die Mod für 1.21.11 wird trotzdem für Java 21 gebaut, das Minecraft 1.21.11 nutzt. Minecraft 26.4 nutzt Java 25, die 1.20.1-Mod wird für Java 17 gebaut.)
 3. *Settings → Build, Execution, Deployment → Build Tools → Gradle*: **Gradle JVM** auf dieselbe Java-25-Version stellen.
 4. Rechts den **Gradle**-Reiter öffnen und auf das Neu-laden-Symbol klicken. Beim ersten Mal lädt Gradle Minecraft
    herunter, das dauert einige Minuten.
@@ -63,8 +63,8 @@ Downloads, Profile, Spielstart) läuft in Rust. Das Setup ist dadurch nur wenige
 
 1. **Rust** von rustup.rs und **Node.js 22 LTS** von nodejs.org installieren (Node.js nur für das Tauri-Werkzeug).
    Unter Windows fragt rustup nach den "Visual Studio Build Tools": mit Ja bestätigen.
-2. Die gebauten Mods nach `launcher/resources/bananeclient-1.21.11.jar` und
-   `launcher/resources/bananeclient-26.4.jar` kopieren (umbenennen nicht vergessen).
+2. Die gebauten Mods nach `launcher/resources/bananeclient-1.21.11.jar`, `launcher/resources/bananeclient-26.4.jar`
+   und `launcher/resources/bananeclient-1.20.1.jar` kopieren (umbenennen nicht vergessen).
 3. Im Ordner `launcher` ein Terminal öffnen:
    ```
    npm install
@@ -76,7 +76,7 @@ Downloads, Profile, Spielstart) läuft in Rust. Das Setup ist dadurch nur wenige
 Erster Start im Launcher:
 1. **Accounts → Account hinzufügen** und mit Microsoft anmelden. Weitere Accounts genauso hinzufügen;
    oben rechts wechselst du mit einem Klick.
-2. **Profile → Neues Profil**: Name, Minecraft **1.21.11** oder **26.4**, Loader **Fabric**, "Empfohlene Mods" an lassen.
+2. **Profile → Neues Profil**: Name, Minecraft **1.20.1**, **1.21.11** oder **26.4**, Loader **Fabric**, "Empfohlene Mods" an lassen.
 3. Auf **Spielen** klicken. Beim ersten Start lädt der Launcher Minecraft, Java und die Bibliotheken. Das
    Log-Fenster öffnet sich automatisch.
 
@@ -98,7 +98,7 @@ Was der Launcher kann:
   Mojang erlaubt nur wenige Skin-Wechsel kurz hintereinander; andere sehen den neuen Skin, sobald du einem Server
   neu beitrittst.
 - Die **Banane-Client-Mod** und die Fabric API werden automatisch in jedes Profil gelegt, in dem die Mod laufen kann
-  (Fabric mit Minecraft 1.21.11 oder 26.4, jeweils die passende Version): beim Erstellen, beim Ändern, beim
+  (Fabric mit Minecraft 1.20.1, 1.21.11 oder 26.4, jeweils die passende Version): beim Erstellen, beim Ändern, beim
   Modpack-Import und vor jedem Start. Aus anderen Profilen wird sie automatisch entfernt, damit Minecraft dort nicht
   abstürzt; der Launcher zeigt dann einen Hinweis.
 
@@ -125,7 +125,7 @@ Am Ende gibt es diese Dateien zum Herunterladen und eine eigene Webseite mit Dow
 |---|---|
 | `BananeClient-Downloader.exe` | Kleiner **Downloader** im Bananen-Look: lädt das aktuelle Setup von GitHub und startet es |
 | `BananeClient-Setup.exe` | Komplettes Setup, funktioniert auch offline, kannst du direkt weitergeben |
-| `bananeclient-1.21.11.jar`, `bananeclient-26.4.jar` | Nur die Mod, für Leute mit eigenem Launcher |
+| `bananeclient-1.20.1.jar`, `bananeclient-1.21.11.jar`, `bananeclient-26.4.jar` | Nur die Mod, für Leute mit eigenem Launcher |
 
 **Einmalig einrichten (ca. 10 Minuten):**
 1. Kostenloses Konto auf **github.com** anlegen und **GitHub Desktop** installieren (desktop.github.com).
@@ -198,6 +198,9 @@ Abstand, Haltbarkeit als Zahl und die Warnschwelle ein.
 höher, Ecke = alles größer. Per Rechtsklick lässt sich alles einstellen (Farbe, Fett, Hintergrund, Rahmen, runde Ecken,
 Innen- und Zeilenabstand, Ausrichtung …).
 
+**Minecraft 1.20.1:** Die 1.20.1-Version hat dieselben Module. Ausnahmen, weil das alte Minecraft das nicht
+hergibt: *Actionbar* und *Titel* lassen sich dort nicht verschieben.
+
 **PvP** (eigene Kategorie im Menü): *Reach-Anzeige* (wie weit weg du zuletzt getroffen hast, nach 3 Sekunden
 „Kein Treffer“), *Combo-Zähler*, *Gegner-Info* (Name, Leben, Abstand), *Treffsicherheit*, *Angriffs-Ladung*,
 Zähler für *Totems*, *Goldäpfel*, *Perlen* (mit Wartezeit) und *Tränke*, *Wenig-Leben-Warnung* (roter Rand) und
@@ -244,5 +247,5 @@ FerriteCore, ImmediatelyFast, EntityCulling), die der Launcher beim Erstellen ei
 | "Azure-App-ID ist ungültig" | Kontotyp muss "persönliche Microsoft-Konten" enthalten, Umleitungs-URI prüfen (Schritt 2). |
 | "Mojang hat deine Azure-App noch nicht freigeschaltet" | Freigabe-Antrag abwarten (Schritt 2, Punkt 5). |
 | "besitzt Minecraft: Java Edition nicht" | Mit dem Konto anmelden, das Minecraft gekauft hat. |
-| "Banane-Client-Mod nicht gefunden" | `bananeclient-1.21.11.jar` bzw. `bananeclient-26.4.jar` in `launcher/resources` legen oder unter *Einstellungen → Banane-Client-Mod* auswählen. |
+| "Banane-Client-Mod nicht gefunden" | die passende `bananeclient-<Version>.jar` (1.20.1, 1.21.11 oder 26.4) in `launcher/resources` legen oder unter *Einstellungen → Banane-Client-Mod* auswählen. |
 | Spiel stürzt sofort ab | Log-Fenster öffnen, auf *Fehler* filtern und die roten Zeilen kopieren. Oft hilft es, im Profil einzelne Mods zu deaktivieren. |

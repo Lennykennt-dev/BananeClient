@@ -1,4 +1,4 @@
-# Banane Client: baut beide Mods, den Rust-Launcher (Tauri) und den Downloader
+# Banane Client: baut die Mods (1.20.1, 1.21.11, 26.4), den Rust-Launcher (Tauri) und den Downloader
 # und veröffentlicht alles als GitHub-Release.
 # Start: Reiter "Actions" -> "Banane Client veröffentlichen" -> "Run workflow".
 # Die Versionsnummer kommt aus launcher/package.json ("version"). Für ein Update dort erhöhen.
@@ -14,7 +14,7 @@ jobs:
     name: Mod für ${{ matrix.mc }} bauen
     runs-on: ubuntu-24.04
     strategy:
-      # Beide Mods immer zu Ende bauen, auch wenn eine scheitert
+      # Alle Mods immer zu Ende bauen, auch wenn eine scheitert
       fail-fast: false
       matrix:
         include:
@@ -22,6 +22,8 @@ jobs:
             dir: mod
           - mc: '26.4'
             dir: mod-26.4
+          - mc: '1.20.1'
+            dir: mod-1.20.1
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5

@@ -22,7 +22,7 @@ const RECOMMENDED: [&str; 7] = ["fabric-api", "sodium", "lithium", "ferrite-core
 const VULKAN_CONFLICTS: [&str; 3] = ["sodium", "iris", "immediatelyfast"];
 const VULKAN_CONFLICT_IDS: [&str; 3] = ["AANobbMI", "YL57xq9U", "5ZwdcRci"];
 /// Minecraft-Versionen, für die es die Client-Mod gibt.
-pub const CLIENT_MOD_VERSIONS: [&str; 2] = ["1.21.11", "26.4"];
+pub const CLIENT_MOD_VERSIONS: [&str; 3] = ["1.20.1", "1.21.11", "26.4"];
 pub const CLIENT_JAR_NAME: &str = "bananeclient.jar";
 
 pub fn folder_name(kind: &str) -> Option<&'static str> {
@@ -722,7 +722,7 @@ pub async fn install_recommended(profile_id: &str, progress: &Progress) -> Res<V
 }
 
 // ---------- Client-Mod ----------
-/// Läuft die Client-Mod in diesem Profil? Sie gibt es für Fabric mit Minecraft 1.21.11 und 26.4.
+/// Läuft die Client-Mod in diesem Profil? Sie gibt es für Fabric mit Minecraft 1.20.1, 1.21.11 und 26.4.
 pub fn client_mod_fits(p: &Profile) -> bool {
     p.loader == "fabric" && CLIENT_MOD_VERSIONS.contains(&p.mc_version.as_str())
 }

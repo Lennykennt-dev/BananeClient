@@ -252,7 +252,7 @@ fn client_mod_nur_in_passende_profile() {
         let warn = r.block_on(content::ensure_client_mod(&fab, Some(h.join("fehlt.jar")), &noop())).unwrap();
         assert!(warn.unwrap().contains("nicht gefunden"));
     }
-    let other = profiles::create(&json!({ "name": "O", "mcVersion": "1.20.1", "loader": "fabric" })).unwrap();
+    let other = profiles::create(&json!({ "name": "O", "mcVersion": "1.19.4", "loader": "fabric" })).unwrap();
     write(&mods_dir(&other).join(content::CLIENT_JAR_NAME), "alt");
     r.block_on(content::ensure_client_mod(&other, Some(jar), &noop())).unwrap();
     assert!(!mods_dir(&other).join(content::CLIENT_JAR_NAME).exists(), "falsche Version wird entfernt");
