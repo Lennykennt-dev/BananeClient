@@ -547,3 +547,61 @@ fn badge_server_adresse() {
     assert_eq!(clean_server("kein link"), None);
     assert_eq!(clean_server(""), None);
 }
+
+#[test]
+fn einstellungen_fuer_alle_profile() {
+    let base = std::env::temp_dir().join(format!("bc-shared-{}", rand::random::<u32>()));
+    let (a, b, shared) = (base.join("a"), base.join("b"), base.join("shared"));
+    write(&a.join("options.txt"), "version:4671\nfov:0.5\nresourcePacks:[\"vanilla\",\"file/A.zip\"]\nkey_key.jump:key.keyboard.space\n");
+    write(&a.join("config/bananeclient.json"), r#"{"modules":{"Zoom":{"enabled":true},"Nur121":{"x":1}},"waypoints":{"server:a":[1]}}"#);
+    write(&b.join("options.txt"), "version:3465\nfov:0.0\nresourcePacks:[\"vanilla\",\"file/B.zip\"]\ngamma:1.0\n");
+    write(&b.join("config/bananeclient.json"), r#"{"modules":{"Zoom":{"enabled":false},"Nur120":{"y":2}}}"#);
+    // Profil A wurde gespielt -> gesichert, dann startet Profil B
+    crate::shared_settings::push_from(&a, &shared).unwrap();
+    crate::shared_settings::pull_into(&shared, &b).unwrap();
+    let ob = std::fs::read_to_string(b.join("options.txt")).unwrap();
+    assert!(ob.contains("fov:0.5"), "{ob}");
+    assert!(ob.contains("key_key.jump:key.keyboard.space"));
+    assert!(ob.contains("gamma:1.0"), "eigene Werte bleiben");
+    assert!(ob.contains("version:3465") && !ob.contains("4671"), "Datenversion bleibt je Profil");
+    assert!(ob.contains("file/B.zip") && !ob.contains("file/A.zip"), "Ressourcenpakete bleiben je Profil");
+    let cb: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(b.join("config/bananeclient.json")).unwrap()).unwrap();
+    assert_eq!(cb["modules"]["Zoom"]["enabled"], true);
+    assert_eq!(cb["modules"]["Nur120"]["y"], 2, "Module nur dieser Version bleiben");
+    assert_eq!(cb["waypoints"]["server:a"][0], 1);
+    // B wird gespielt und geaendert -> zurueck in A
+    write(&b.join("options.txt"), &ob.replace("fov:0.5", "fov:0.8"));
+    crate::shared_settings::push_from(&b, &shared).unwrap();
+    crate::shared_settings::pull_into(&shared, &a).unwrap();
+    let oa = std::fs::read_to_string(a.join("options.txt")).unwrap();
+    assert!(oa.contains("fov:0.8") && oa.contains("version:4671") && oa.contains("file/A.zip"), "{oa}");
+    let so = std::fs::read_to_string(shared.join("options.txt")).unwrap();
+    assert!(so.starts_with("version:4671"), "neueste Datenversion gemerkt: {so}");
+    // Neues Profil ohne options.txt bekommt alles
+    let c = base.join("c");
+    crate::shared_settings::pull_into(&shared, &c).unwrap();
+    let oc = std::fs::read_to_string(c.join("options.txt")).unwrap();
+    assert!(oc.starts_with("version:4671") && oc.contains("fov:0.8") && !oc.contains("resourcePacks"), "{oc}");
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn modpack_version_mit_banana_client() {
+    use serde_json::json;
+    let mr = vec![
+        json!({"id":"neu","version_type":"release","loaders":["fabric"],"game_versions":["1.21.4"]}),
+        json!({"id":"beta","version_type":"beta","loaders":["fabric"],"game_versions":["1.21.11"]}),
+        json!({"id":"passt","version_type":"release","loaders":["fabric"],"game_versions":["1.21.11"]}),
+        json!({"id":"forge","version_type":"release","loaders":["forge"],"game_versions":["1.20.1"]}),
+    ];
+    assert_eq!(content::pick_modrinth_pack_version(&mr).unwrap()["id"], "passt");
+    assert_eq!(content::pick_modrinth_pack_version(&mr[..2]).unwrap()["id"], "beta");
+    assert_eq!(content::pick_modrinth_pack_version(&mr[..1]).unwrap()["id"], "neu", "sonst wie bisher die neueste");
+    let cf = vec![
+        json!({"id":1,"releaseType":1,"gameVersions":["1.21.4","Fabric"]}),
+        json!({"id":2,"releaseType":1,"gameVersions":["1.20.1","Forge"]}),
+        json!({"id":3,"releaseType":1,"gameVersions":["1.20.1","Fabric"]}),
+    ];
+    assert_eq!(content::pick_curseforge_pack_file(&cf).unwrap()["id"], 3);
+    assert_eq!(content::pick_curseforge_pack_file(&cf[..2]).unwrap()["id"], 1);
+}

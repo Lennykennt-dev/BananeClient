@@ -20,6 +20,7 @@ pub mod versions;
 pub mod video;
 pub mod importer;
 pub mod badges;
+pub mod shared_settings;
 
 #[cfg(test)]
 mod tests;
@@ -57,7 +58,7 @@ fn default_settings() -> Map<String, Value> {
     json!({
         "azureClientId": "", "curseforgeApiKey": "", "badgeServer": "", "badgeKey": "", "memoryMb": 4096, "openLogsOnLaunch": true,
         "minimizeOnLaunch": false, "clientJarPath": "", "javaPath": "", "showSnapshots": false,
-        "selectedProfile": null, "language": null, "gameLanguage": true,
+        "selectedProfile": null, "language": null, "gameLanguage": true, "shareGameSettings": true,
     })
     .as_object()
     .cloned()
@@ -187,6 +188,11 @@ fn apply_profile_language(p: &profiles::Profile) {
 /// Bringt Client-Mod, Sprache und VulkanMod eines Profils auf den aktuellen Stand. Fehler nur als Hinweis.
 async fn sync_profile(profile_id: &str, progress: &Progress) {
     let Ok(p) = profiles::get(profile_id) else { return };
+    if get_settings()["shareGameSettings"].as_bool().unwrap_or(true) {
+        if let Err(e) = shared_settings::pull(&p) {
+            toast("warn", format!("Gemeinsame Einstellungen konnten nicht übernommen werden: {}", e.message));
+        }
+    }
     apply_profile_language(&p);
     match content::ensure_client_mod(&p, client_jar_for(&p.mc_version), progress).await {
         Ok(Some(w)) => toast("warn", w),
@@ -420,6 +426,8 @@ async fn start_game_inner(profile_id: &str, progress: Progress) -> Res<Value> {
         let _ = open_log_window(&run_id);
     }
     let (rid_log, rid_exit) = (run_id.clone(), run_id.clone());
+    let pid_exit = profile_id.to_string();
+    let share_settings = s["shareGameSettings"].as_bool().unwrap_or(true);
     let hooks = launch::Hooks {
         progress: progress.clone(),
         log: Arc::new(move |line, stream| push_log(&rid_log, line, stream)),
@@ -434,6 +442,14 @@ async fn start_game_inner(profile_id: &str, progress: Progress) -> Res<Value> {
             };
             let shown = code.map(|c| c.to_string()).unwrap_or_else(|| "–".into());
             push_log(&rid_exit, format!("[Launcher] Minecraft wurde beendet (Code {shown})"), "launcher");
+            if share_settings {
+                if let Ok(p) = profiles::get(&pid_exit) {
+                    match shared_settings::push(&p) {
+                        Ok(()) => push_log(&rid_exit, "[Launcher] Spiel-Einstellungen für alle Profile gespeichert".into(), "launcher"),
+                        Err(e) => push_log(&rid_exit, format!("[Launcher] Gemeinsame Einstellungen nicht gespeichert: {}", e.message), "launcher"),
+                    }
+                }
+            }
             emit_run_state(&rid_exit);
             if let Some(w) = APP.get().and_then(|a| a.get_webview_window("main")) {
                 if w.is_minimized().unwrap_or(false) {
@@ -510,6 +526,13 @@ fn modpack_result(p: profiles::Profile, skipped: Vec<String>) -> Value {
 async fn after_new_profile(id: &str, task: &str) -> Res<()> {
     set_settings(&json!({ "selectedProfile": id }))?;
     sync_profile(id, &progress_for(task.into())).await;
+    // Hinweis, wenn Banana Client in dieses Profil nicht passt (z. B. Forge oder andere Minecraft-Version)
+    if let Ok(p) = profiles::get(id) {
+        if !content::client_mod_fits(&p) {
+            let what = if p.loader == "fabric" { format!("Minecraft {}", p.mc_version) } else { format!("{} {}", p.loader, p.mc_version) };
+            toast("warn", format!("Banana Client gibt es nur für Fabric 1.20.1, 1.21.11 und 26.4. Dieses Modpack ist für {what}, darum ist die Banana-Client-Mod dort nicht drin."));
+        }
+    }
     Ok(())
 }
 

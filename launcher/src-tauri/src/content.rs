@@ -586,13 +586,48 @@ pub async fn import_mrpack(file: &Path, progress: &Progress, name: Option<String
     Ok(profile)
 }
 
-pub async fn install_modrinth_modpack(project_id: &str, progress: &Progress) -> Res<Profile> {
-    let list: Vec<Value> = http::get_json(&format!("{MODRINTH}/project/{}/version", enc(project_id)), &http::Opts::default()).await?;
+/// Passt eine Modpack-Version zu Banana Client (Fabric und eine Minecraft-Version, für die es die Mod gibt)?
+pub fn modpack_fits_banana(game_versions: &[&str], fabric: bool) -> bool {
+    fabric && game_versions.iter().any(|v| CLIENT_MOD_VERSIONS.contains(v))
+}
+
+/// Wählt die Modpack-Version: zuerst die neueste, in die Banana Client passt (Release vor Beta), sonst wie bisher die neueste.
+pub fn pick_modrinth_pack_version(list: &[Value]) -> Option<&Value> {
     let usable: Vec<&Value> = list
         .iter()
         .filter(|v| v["loaders"].as_array().map(|l| l.iter().any(|x| x == "fabric" || x == "minecraft")).unwrap_or(false))
         .collect();
-    let Some(version) = usable.iter().find(|v| v["version_type"] == "release").or(usable.first()) else {
+    let fits = |v: &&Value| {
+        let gv: Vec<&str> = v["game_versions"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        let fabric = v["loaders"].as_array().map(|l| l.iter().any(|x| x == "fabric")).unwrap_or(false);
+        modpack_fits_banana(&gv, fabric)
+    };
+    usable
+        .iter()
+        .find(|v| fits(v) && v["version_type"] == "release")
+        .or_else(|| usable.iter().find(|v| fits(v)))
+        .or_else(|| usable.iter().find(|v| v["version_type"] == "release"))
+        .or(usable.first())
+        .copied()
+}
+
+/// Dasselbe für CurseForge-Dateien (gameVersions enthält Minecraft-Versionen und Loader-Namen).
+pub fn pick_curseforge_pack_file(files: &[Value]) -> Option<&Value> {
+    let fits = |f: &&Value| {
+        let gv: Vec<&str> = f["gameVersions"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        modpack_fits_banana(&gv, gv.iter().any(|x| x.eq_ignore_ascii_case("fabric")))
+    };
+    files
+        .iter()
+        .find(|f| fits(f) && f["releaseType"] == 1)
+        .or_else(|| files.iter().find(|f| fits(f)))
+        .or_else(|| files.iter().find(|f| f["releaseType"] == 1))
+        .or(files.first())
+}
+
+pub async fn install_modrinth_modpack(project_id: &str, progress: &Progress) -> Res<Profile> {
+    let list: Vec<Value> = http::get_json(&format!("{MODRINTH}/project/{}/version", enc(project_id)), &http::Opts::default()).await?;
+    let Some(version) = pick_modrinth_pack_version(&list) else {
         bail!("Dieses Modpack hat keine Fabric- oder Vanilla-Version");
     };
     let file = primary_file(version)?;
@@ -694,7 +729,7 @@ pub async fn install_curseforge_modpack(mod_id: &str, api_key: &str, progress: &
     let m: Value = http::get_json::<Value>(&format!("{CURSEFORGE}/mods/{}", enc(mod_id)), &opts).await?["data"].clone();
     let res: Value = http::get_json(&format!("{CURSEFORGE}/mods/{}/files?pageSize=50", enc(mod_id)), &opts).await?;
     let files = newest_first(res["data"].as_array().cloned().unwrap_or_default());
-    let Some(file) = files.iter().find(|f| f["releaseType"] == 1).or(files.first()) else { bail!("Keine Modpack-Datei gefunden") };
+    let Some(file) = pick_curseforge_pack_file(&files) else { bail!("Keine Modpack-Datei gefunden") };
     let Some(url) = file["downloadUrl"].as_str() else { bail!("Dieses Modpack erlaubt keine Downloads über andere Launcher.") };
     let tmp = paths::cache(&[&format!("cf-modpack-{}.zip", file["id"])]);
     progress("Modpack wird geladen", 0, 1);

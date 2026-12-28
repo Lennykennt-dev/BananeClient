@@ -284,6 +284,11 @@ Alle Bewegungen dauern 180–260 ms und laufen linear oder mit der leichten Kurv
 ohne Nachfedern. Das Fenster schiebt sich von oben herein, das Einstellungsfenster von rechts. Schalter füllen
 sich von links nach rechts mit Bananengelb, die Modulkarten erscheinen nacheinander im 30-ms-Takt.
 
+**Gleiche Einstellungen in allen Profilen:** Was du im Spiel einstellst (Grafik, Ton, Tasten, Banana-Client-Module,
+HUD-Positionen, Wegpunkte), speichert der Launcher beim Beenden von Minecraft für alle Profile. Beim nächsten Start
+eines anderen Profils ist alles gleich. Ressourcenpakete bleiben je Profil. Ausschalten: *Einstellungen →
+Spiel-Einstellungen in allen Profilen gleich*. Wichtig: Minecraft richtig beenden (Spiel verlassen), dann wird gespeichert.
+
 **FPS:** Das Modul *FPS-Boost* senkt teure Grafikoptionen und hebt das FPS-Limit auf; beim Ausschalten stellt es
 deine alten Einstellungen exakt wieder her. Den größten Gewinn bringen die empfohlenen Mods (Sodium, Lithium,
 FerriteCore, ImmediatelyFast, EntityCulling), die der Launcher beim Erstellen eines Profils mitinstalliert.
