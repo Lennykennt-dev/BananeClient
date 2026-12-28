@@ -7,7 +7,9 @@
 		"EntityTurnMixin",
 		"HandLowerMixin",
 		"FireLowerMixin",
-		"ItemTooltipMixin"
+		"ItemTooltipMixin",
+		"PlayerNameBadgeMixin",
+		"TabListBadgeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

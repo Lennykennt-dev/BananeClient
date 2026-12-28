@@ -6,7 +6,9 @@
 		"OptionInstanceAccessor",
 		"EntityTurnMixin",
 		"FireLowerMixin",
-		"ItemTooltipMixin"
+		"ItemTooltipMixin",
+		"PlayerNameBadgeMixin",
+		"TabListBadgeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

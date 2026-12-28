@@ -29,7 +29,8 @@ fn key() -> Option<[u8; 32]> {
         if !*USE_KEYRING.get_or_init(|| true) {
             return None;
         }
-        let entry = keyring::Entry::new("Banana Client Launcher", "token-key").ok()?;
+        // Fester technischer Name: NICHT umbenennen, sonst sind gespeicherte Anmeldungen nicht mehr lesbar
+        let entry = keyring::Entry::new("Banane Client Launcher", "token-key").ok()?;
         if let Ok(s) = entry.get_password() {
             if let Ok(bytes) = b64().decode(s.trim()) {
                 if let Ok(k) = <[u8; 32]>::try_from(bytes.as_slice()) {

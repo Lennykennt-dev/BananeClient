@@ -538,3 +538,12 @@ fn profile_aus_anderen_launchern_finden_und_uebernehmen() {
     assert_eq!(f.loader, "vanilla");
     assert_eq!(sum["skippedMods"], 1);
 }
+
+#[test]
+fn badge_server_adresse() {
+    use crate::badges::clean_server;
+    assert_eq!(clean_server(" https://banana-badges.lenny.workers.dev/ ").as_deref(), Some("https://banana-badges.lenny.workers.dev"));
+    assert_eq!(clean_server("http://unsicher.example"), None);
+    assert_eq!(clean_server("kein link"), None);
+    assert_eq!(clean_server(""), None);
+}

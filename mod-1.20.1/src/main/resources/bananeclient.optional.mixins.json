@@ -8,7 +8,9 @@
 		"HandLowerMixin",
 		"FireLowerMixin",
 		"GuiMixin",
-		"BossOverlayMixin"
+		"BossOverlayMixin",
+		"PlayerNameBadgeMixin",
+		"TabListBadgeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

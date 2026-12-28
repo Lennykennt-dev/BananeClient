@@ -216,6 +216,28 @@ eingebaute Mods und HUD gehören zu Lunar und lassen sich nicht mitnehmen; Forge
 Mods installieren, ohne Browser. Ressourcenpakete gehen sofort, neue Mods erst nach einem Neustart von Minecraft
 (das kann Minecraft technisch nicht anders). Die Datei liegt in `launcher/resources/extra-mods/1.21.11/`.
 
+**Banana-Badges:** Neben Spielernamen (über dem Kopf und in der Tab-Liste) zeigt die Mod Abzeichen: *Owner*,
+*Admin*, *Developer*, *Mod* und *Member*. Jeder, der Banana Client startet, ist automatisch *Member*. Nur
+Banana-Client-Nutzer sehen die Badges. Dafür meldet sich jeder Client mit UUID und Spielernamen bei deinem
+Badge-Server (nichts anderes). Wer das nicht will: im Modul *Banana-Badges* „Mich als Banana-Spieler zeigen“ aus.
+
+Badge-Server einrichten (einmalig, kostenlos, keine Karte nötig):
+1. Auf **dash.cloudflare.com** ein Konto anlegen.
+2. **Storage & Databases → D1 SQL Database → Create** und den Namen `banana-badges` geben.
+3. **Compute (Workers) → Workers & Pages → Create → Start with Hello World**, Name `banana-badges`, **Deploy**.
+4. **Edit code**, alles löschen, den Inhalt von `server/badges/worker.js` einfügen und **Deploy** klicken.
+5. Im Worker unter **Bindings → Add binding → D1 database**: Variablenname `DB`, Datenbank `banana-badges`.
+6. Unter **Settings → Variables and Secrets → Add**: Typ *Text*, Name `OWNER_UUID`, Wert = deine UUID.
+   Die UUID zeigt der Launcher auf der Seite **Badges** an (mit dem Account Lennykennt angemeldet).
+7. Die Adresse des Workers kopieren (`https://banana-badges.<dein-name>.workers.dev`) und bei GitHub unter
+   **Settings → Secrets and variables → Actions → Variables** als `BADGE_SERVER` eintragen. Neu bauen.
+   (Zum Testen geht die Adresse auch im Launcher unter *Einstellungen → Badge-Server*.)
+
+Badges vergeben: Im Launcher mit **Lennykennt** anmelden, links auf **Badges**. Dort steht jeder Banana-Client-Spieler;
+Rolle auswählen, fertig. Spieler, die noch nie Banana Client gestartet haben, gehen über *Spielername → Vergeben*.
+Der Server prüft bei jeder Änderung über Mojang, dass wirklich du angemeldet bist. Im Spiel sichtbar nach spätestens
+5 Minuten.
+
 **Startseite:** Sobald du mit deinem Microsoft-Account angemeldet bist, zeigt die Startseite deinen eigenen Skin.
 
 **Video-Fenster (Launcher):** Im Launcher unter *Video* einen YouTube-Link einfügen und *Abspielen* drücken. Das Video

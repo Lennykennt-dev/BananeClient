@@ -117,10 +117,15 @@ function confirmDialog({ title, text, ok = 'OK', danger = false, extra = '' }) {
   });
 }
 
+/** Badges verwalten darf nur Lennykennt (der Badge-Server prüft das zusätzlich über Mojang). */
+const OWNER_NAME = 'lennykennt';
+const isOwner = () => { const a = activeAccount(); return Boolean(a && a.name && a.name.toLowerCase() === OWNER_NAME); };
+
 // ---------- Rahmen ----------
 function renderNav() {
   const current = S.page === 'profile' ? 'profiles' : S.page;
-  $('#nav').innerHTML = NAV.map(([id, label, ic]) =>
+  const nav = isOwner() ? [...NAV.slice(0, -1), ['badges', 'Badges', 'sparkles'], NAV[NAV.length - 1]] : NAV;
+  $('#nav').innerHTML = nav.map(([id, label, ic]) =>
     `<button class="${current === id ? 'active' : ''}" data-action="nav" data-page="${id}">${icon(ic, 18)}<span>${label}</span></button>`).join('');
   $('#version-foot').textContent = S.info ? `Version ${S.info.version}` : '';
 }
@@ -923,6 +928,75 @@ async function openImportDialog() {
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-action="modal-cancel">Schließen</button></div>`);
 }
 
+// ---------- Banana-Badges (nur für Lennykennt) ----------
+const BADGE_KINDS = [
+  ['owner', 'Owner', '#FFC41E', '#5C3A1E'],
+  ['admin', 'Admin', '#E53935', '#FFFFFF'],
+  ['developer', 'Developer', '#7E57C2', '#FFFFFF'],
+  ['mod', 'Mod', '#43A047', '#FFFFFF'],
+  ['member', 'Member', '#FFE58A', '#6B3E12'],
+];
+const badgeChip = (id) => {
+  const k = BADGE_KINDS.find((x) => x[0] === id) || BADGE_KINDS[4];
+  return `<span class="badge-chip" style="background:${k[2]};color:${k[3]}" data-no-i18n><img src="assets/badges/badge_${k[0]}.png" alt="">${k[1]}</span>`;
+};
+const badgeSelect = (value, attrs) => `<select class="input" style="width:150px;height:34px" ${attrs} data-no-i18n>${BADGE_KINDS.slice(1).map(([id, label]) => `<option value="${id}" ${id === value ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
+
+PAGES.badges = () => {
+  const B = S.badges || {};
+  const acc = activeAccount();
+  if (!isOwner()) return `<div class="empty"><h2>Nur für Lennykennt</h2><p>Melde dich mit dem Account Lennykennt an, um Badges zu verwalten.</p></div>`;
+  const head = `<div class="page-head"><div><h1>Banana-Badges</h1><p class="lead">Abzeichen neben Spielernamen im Spiel. Jeder, der Banana Client startet, ist automatisch Member. Nur Banana-Client-Spieler sehen die Badges.</p></div>
+    <div class="row"><button class="btn" data-action="badges-reload">${icon('refresh', 16)}Neu laden</button></div></div>`;
+  const legend = `<div class="badge-legend">${BADGE_KINDS.map(([id]) => badgeChip(id)).join('')}</div>`;
+  if (!S.settings.badgeServer) {
+    return head + legend + `<div class="notice">${icon('alert', 18)}<div class="grow">Noch kein Badge-Server eingetragen. Richte den Cloudflare-Worker ein (ANLEITUNG, Abschnitt Badges) und trag seine Adresse in den Einstellungen ein. Für die Variable OWNER_UUID brauchst du diese UUID:
+      <code class="mono" data-no-i18n>${esc(acc ? acc.uuid.replace(/-/g, '') : '')}</code></div><button class="btn sm" data-action="nav" data-page="settings">Einstellungen</button></div>`;
+  }
+  if (B.loading) return head + legend + '<p class="muted">Liste wird geladen …</p>';
+  if (B.error) return head + legend + `<div class="notice">${icon('alert', 18)}<div class="grow">${esc(B.error)}<div class="small muted">Deine UUID für OWNER_UUID: <code class="mono" data-no-i18n>${esc(acc ? acc.uuid.replace(/-/g, '') : '')}</code></div></div><button class="btn sm" data-action="badges-reload">Nochmal laden</button></div>`;
+  const list = B.users || [];
+  const rows = list.map((u) => `<div class="badge-row card">
+      ${badgeChip(u.role)}<b class="grow" data-no-i18n>${esc(u.name || u.uuid)}</b>
+      ${u.role === 'owner' ? '<span class="muted small">bleibt immer Owner</span>' : badgeSelect(u.role, `data-change="badges-role" data-uuid="${esc(u.uuid)}" aria-label="Abzeichen" ${B.busy ? 'disabled' : ''}`)}
+    </div>`).join('');
+  return head + legend + `<div class="badge-add card"><input class="input" id="badge-name" placeholder="Spielername" autocomplete="off" spellcheck="false">
+      ${badgeSelect('admin', 'id="badge-kind" aria-label="Abzeichen"')}
+      <button class="btn primary" data-action="badges-add" ${B.busy ? 'disabled' : ''}>${icon('plus', 16)}Vergeben</button></div>
+    <p class="muted small" style="margin:0 0 10px">${esc(String(B.total || list.length))} Banana-Client-Spieler. Änderungen sieht man im Spiel nach spätestens 5 Minuten.</p>
+    ${list.length ? `<div class="badge-list">${rows}</div>` : '<div class="empty"><h2>Noch niemand da</h2><p>Sobald jemand Banana Client startet, erscheint er hier als Member.</p></div>'}`;
+};
+
+async function loadBadges() {
+  S.badges = Object.assign(S.badges || {}, { loading: true, error: null });
+  if (S.page === 'badges') render();
+  try {
+    const r = await window.api.call('badges:list');
+    S.badges = { users: r.users || [], total: r.total };
+  } catch (e) {
+    S.badges = { error: e.message };
+  }
+  if (S.page === 'badges') render();
+}
+
+async function setBadge(target, role) {
+  S.badges.busy = true;
+  render();
+  try {
+    const r = await window.api.call('badges:set', target, role);
+    toast(`${r.name || target}: ${role}`, 'ok', 2500);
+    await loadBadges();
+  } catch (e) {
+    S.badges.busy = false;
+    toast(e.message, 'error', 8000);
+    render();
+  }
+}
+
+PAGE_MOUNT.badges = () => {
+  if (S.settings.badgeServer && (!S.badges || (!S.badges.users && !S.badges.loading && !S.badges.error))) loadBadges();
+};
+
 PAGES.settings = () => {
   const s = S.settings || {};
   const jar = S.info && S.info.clientJar;
@@ -937,6 +1011,9 @@ PAGES.settings = () => {
     <div class="set-row stack"><div class="field"><label for="st-azure">Azure-App-ID (Client-ID)</label>
       <input class="input" id="st-azure" data-setting="azureClientId" placeholder="00000000-0000-0000-0000-000000000000" value="${esc(s.azureClientId)}" spellcheck="false">
       <span class="hint">${s.azureFromBuild ? 'Ist in diesem Launcher bereits vorgegeben. Nur ändern, wenn du eine eigene App-ID nutzt.' : 'Nötig für die Microsoft-Anmeldung. Die App muss von Mojang für Minecraft freigeschaltet sein (siehe ANLEITUNG).'}</span></div></div>
+    <div class="set-row stack"><div class="field"><label for="st-badge">Badge-Server</label>
+      <input class="input" id="st-badge" data-setting="badgeServer" placeholder="https://banana-badges.….workers.dev" value="${esc(s.badgeServer)}" spellcheck="false">
+      <span class="hint">${s.badgeFromBuild ? 'Ist in diesem Launcher bereits vorgegeben.' : 'Adresse deines Badge-Servers (Cloudflare Worker, siehe ANLEITUNG). Leer = keine Badges.'}</span></div></div>
     <div class="set-row stack"><div class="field"><label for="st-cf">CurseForge-API-Schlüssel</label>
       <div class="row"><input class="input" id="st-cf" type="password" data-setting="curseforgeApiKey" placeholder="$2a$10$…" value="${esc(s.curseforgeApiKey)}" spellcheck="false">
       <button class="btn icon" type="button" data-action="reveal" data-target="st-cf" title="Anzeigen" aria-label="Schlüssel anzeigen">${icon('eye', 16)}</button></div>
@@ -1214,6 +1291,13 @@ const ACTIONS = {
   },
   external: (el) => quiet('shell:openExternal', el.dataset.url),
   'import-launcher': () => openImportDialog(),
+  'badges-reload': () => loadBadges(),
+  'badges-add': () => {
+    const input = $('#badge-name');
+    const name = input ? input.value.trim() : '';
+    if (!name) { if (input) input.focus(); return; }
+    setBadge(name, $('#badge-kind').value);
+  },
   'import-launcher-run': async (el) => {
     const src = (S.importSources || []).find((x) => x.id === el.dataset.id);
     if (!src) return;
@@ -1328,6 +1412,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Enter' && e.target.matches('.profile-card[tabindex]')) e.target.click();
   if (e.key === 'Enter' && e.target.id === 'video-link') playVideo();
+  if (e.key === 'Enter' && e.target.id === 'badge-name') { const b = document.querySelector('[data-action="badges-add"]'); if (b) b.click(); }
 });
 
 document.addEventListener('input', (e) => {
@@ -1366,6 +1451,10 @@ document.addEventListener('change', async (e) => {
     render();
     runSearch(true);
   }
+  if (el.dataset.change === 'badges-role') {
+    setBadge(el.dataset.uuid, el.value);
+  }
+  if (el.id === 'badge-name') return;
 });
 
 // ---------- Ereignisse aus dem Hauptprozess ----------

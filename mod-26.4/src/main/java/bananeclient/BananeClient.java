@@ -63,6 +63,7 @@ public class BananeClient implements ClientModInitializer {
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			Badges.tick();
 			while (guiKey.consumeClick()) {
 				if (client.gui.screen() == null && client.player != null) client.gui.setScreen(new ClientGui());
 			}

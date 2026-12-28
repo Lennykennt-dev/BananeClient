@@ -400,7 +400,16 @@ public final class Lang {
 			Map.entry("Mitte", "Center"),
 			Map.entry("Rahmen", "Border"),
 			Map.entry("Runde Ecken", "Rounded corners"),
-			Map.entry("Schwarz", "Black"));
+			Map.entry("Schwarz", "Black"),
+			Map.entry("Banana-Badges", "Banana Badges"),
+			Map.entry("Abzeichen neben Namen: Owner, Admin, Developer, Mod, Member", "Badges next to names: Owner, Admin, Developer, Mod, Member"),
+			Map.entry("Über Köpfen", "Above heads"),
+			Map.entry("In der Tabliste", "In the tab list"),
+			Map.entry("Rollenname dazu", "Show role name"),
+			Map.entry("Badges neben den Namen anderer Banana-Client-Spieler", "Badges next to the names of other Banana Client players"),
+			Map.entry("Über dem Kopf", "Above the head"),
+			Map.entry("In der Tab-Liste", "In the tab list"),
+			Map.entry("Mich als Banana-Spieler zeigen", "Show me as a Banana player"));
 
 	private static boolean english;
 

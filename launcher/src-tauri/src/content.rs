@@ -764,6 +764,14 @@ pub async fn ensure_client_mod(p: &Profile, jar: Option<PathBuf>, progress: &Pro
     Ok(None)
 }
 
+/// Adresse des Badge-Servers für die Mod (config/bananeclient-server.txt). Leer = Badges aus.
+pub fn write_badge_server(p: &Profile, url: &str) -> Res<()> {
+    let dir = profiles::game_dir(p).join("config");
+    std::fs::create_dir_all(&dir)?;
+    std::fs::write(dir.join("bananeclient-server.txt"), format!("{url}\n"))?;
+    Ok(())
+}
+
 /// Dateiname-Vorsilbe für Zusatz-Mods, die der Launcher verwaltet (z. B. 8in1).
 pub const EXTRA_PREFIX: &str = "bananeclient-extra-";
 

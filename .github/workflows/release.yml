@@ -72,8 +72,9 @@ jobs:
         env:
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          BADGE_SERVER: ${{ vars.BADGE_SERVER }}
         run: |
-          node -e "require('fs').writeFileSync('build-config.json', JSON.stringify({ azureClientId: process.env.AZURE_CLIENT_ID || '', curseforgeApiKey: process.env.CURSEFORGE_API_KEY || '' }, null, 2))"
+          node -e "require('fs').writeFileSync('build-config.json', JSON.stringify({ azureClientId: process.env.AZURE_CLIENT_ID || '', curseforgeApiKey: process.env.CURSEFORGE_API_KEY || '', badgeServer: process.env.BADGE_SERVER || '' }, null, 2))"
       - name: Launcher-Setup bauen
         working-directory: launcher
         run: npx tauri build --bundles nsis

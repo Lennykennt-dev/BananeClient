@@ -369,3 +369,12 @@ canvas.skin-preview { width: 130px; height: 200px; flex: none; border-radius: 18
 .stage-actions { justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .skin-actions .worn { background: var(--leaf-soft); color: #2f7a3b; border-color: transparent; opacity: 1; cursor: default; }
 .skin-actions .btn.grow { padding: 0 10px; }
+
+/* Banana-Badges */
+.badge-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 8px; font-weight: 700; font-size: 12px; letter-spacing: 0.02em; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18); white-space: nowrap; }
+.badge-chip img { width: 16px; height: 16px; margin: 0 6px 0 -4px; image-rendering: pixelated; }
+.badge-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.badge-add { display: flex; gap: 10px; align-items: center; padding: 12px 14px; margin-bottom: 12px; }
+.badge-add .input:first-child { flex: 1; }
+.badge-list { display: flex; flex-direction: column; gap: 8px; }
+.badge-row { display: flex; gap: 12px; align-items: center; padding: 10px 14px; }

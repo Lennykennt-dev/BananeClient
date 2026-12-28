@@ -19,6 +19,7 @@ import bananeclient.modules.FullbrightModule;
 import bananeclient.modules.MenuStyleModule;
 import bananeclient.modules.ArmorBarModule;
 import bananeclient.modules.DeathPointModule;
+import bananeclient.modules.BadgeModule;
 import bananeclient.modules.EffectStatusModule;
 import bananeclient.modules.FoodInfoModule;
 import bananeclient.modules.HitSoundModule;
@@ -89,6 +90,7 @@ public final class Modules {
 		ModuleManager.add(new LowHealthModule());
 		ModuleManager.add(new HitSoundModule());
 		ModuleManager.add(new HitboxModule());
+		ModuleManager.add(new BadgeModule().defaultOn());
 	}
 
 	private static TextModule text(String name, String desc, String label, Supplier<String> supplier) {

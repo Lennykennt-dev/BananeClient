@@ -19,6 +19,7 @@ pub mod store;
 pub mod versions;
 pub mod video;
 pub mod importer;
+pub mod badges;
 
 #[cfg(test)]
 mod tests;
@@ -54,7 +55,7 @@ fn toast(kind: &str, text: impl Into<String>) {
 // ---------- Einstellungen ----------
 fn default_settings() -> Map<String, Value> {
     json!({
-        "azureClientId": "", "curseforgeApiKey": "", "memoryMb": 4096, "openLogsOnLaunch": true,
+        "azureClientId": "", "curseforgeApiKey": "", "badgeServer": "", "memoryMb": 4096, "openLogsOnLaunch": true,
         "minimizeOnLaunch": false, "clientJarPath": "", "javaPath": "", "showSnapshots": false,
         "selectedProfile": null, "language": null, "gameLanguage": true,
     })
@@ -91,7 +92,7 @@ pub fn get_settings() -> Value {
         s.insert("language".into(), json!(if sys.starts_with("de") { "de" } else { "en" }));
     }
     let b = build_config();
-    for (key, flag) in [("azureClientId", "azureFromBuild"), ("curseforgeApiKey", "curseforgeFromBuild")] {
+    for (key, flag) in [("azureClientId", "azureFromBuild"), ("curseforgeApiKey", "curseforgeFromBuild"), ("badgeServer", "badgeFromBuild")] {
         let empty = s.get(key).and_then(Value::as_str).map(str::is_empty).unwrap_or(true);
         if let Some(v) = b.get(key).and_then(Value::as_str).filter(|v| !v.is_empty()) {
             if empty {
@@ -114,7 +115,7 @@ fn set_settings(changes: &Value) -> Res<Value> {
     }
     let mem = next.get("memoryMb").map(profiles::clamp_mem).unwrap_or(4096);
     next.insert("memoryMb".into(), json!(mem));
-    for k in ["azureClientId", "curseforgeApiKey"] {
+    for k in ["azureClientId", "curseforgeApiKey", "badgeServer"] {
         let v = next.get(k).and_then(Value::as_str).unwrap_or("").trim().to_string();
         next.insert(k.into(), json!(v));
     }
@@ -192,6 +193,7 @@ async fn sync_profile(profile_id: &str, progress: &Progress) {
         Ok(None) => {}
         Err(e) => toast("warn", format!("Banana-Client-Mod konnte nicht eingebunden werden: {}", e.message)),
     }
+    let _ = content::write_badge_server(&p, badges::clean_server(&setting_str("badgeServer")).as_deref().unwrap_or(""));
     if let Err(e) = content::sync_extra_mods(&p, &extra_mods_for(&p.mc_version)) {
         toast("warn", format!("Zusatz-Mods konnten nicht eingebunden werden: {}", e.message));
     }
@@ -674,6 +676,16 @@ async fn dispatch(channel: &str, a: Vec<Value>) -> Res<Value> {
             };
             task_done(&task);
             out?
+        }
+        "badges:list" => {
+            let server = badges::clean_server(&setting_str("badgeServer")).ok_or_else(|| Error::new("Kein Badge-Server eingetragen"))?;
+            let auth = skin_auth().await?;
+            badges::list(&server, &auth).await?
+        }
+        "badges:set" => {
+            let server = badges::clean_server(&setting_str("badgeServer")).ok_or_else(|| Error::new("Kein Badge-Server eingetragen"))?;
+            let auth = skin_auth().await?;
+            badges::set_role(&server, &auth, &arg_s(&a, 0), &arg_s(&a, 1)).await?
         }
         "import:scan" => {
             let list = tokio::task::spawn_blocking(importer::scan).await.map_err(|e| Error::new(e.to_string()))?;
