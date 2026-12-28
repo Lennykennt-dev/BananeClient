@@ -1,4 +1,4 @@
-//! Banane Client Launcher – Fehler-Typ. Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten.
+//! Banana Client Launcher – Fehler-Typ. Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten.
 use std::fmt;
 
 /// Fehler mit deutscher Meldung (die Oberfläche übersetzt sie), optionalem Code und HTTP-Daten.

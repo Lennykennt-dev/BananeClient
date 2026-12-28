@@ -1,5 +1,5 @@
 'use strict';
-/* Banane Client Launcher – übersetzt die Oberfläche automatisch. Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. */
+/* Banana Client Launcher – übersetzt die Oberfläche automatisch. Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. */
 (function () {
   const ATTRS = ['placeholder', 'title', 'aria-label'];
   const SKIP = '[data-no-i18n], script, style, svg';

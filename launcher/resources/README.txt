@@ -1,4 +1,4 @@
-Lege hier die gebauten Banane-Client-Mods ab, umbenannt in
+Lege hier die gebauten Banana-Client-Mods ab, umbenannt in
   bananeclient-1.21.11.jar   (aus mod/build/libs/bananeclient-1.0.0.jar)
   bananeclient-26.4.jar      (aus mod-26.4/build/libs/bananeclient-1.0.0.jar)
 Der Launcher packt sie dann automatisch mit in das Setup und bindet die passende Version

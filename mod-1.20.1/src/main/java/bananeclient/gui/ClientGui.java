@@ -1,4 +1,4 @@
-/* Banane Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
+/* Banana Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
 package bananeclient.gui;
 
 import java.util.ArrayList;
@@ -53,7 +53,7 @@ public class ClientGui extends Screen {
 	private int wx, wy, ww, wh, cx, cy, cw, ch;
 
 	public ClientGui() {
-		super(Component.literal("Banane Client"));
+		super(Component.literal("Banana Client"));
 	}
 
 	@Override
@@ -212,7 +212,7 @@ public class ClientGui extends Screen {
 		g.pose().translate(0f, bob, 0);
 		BananaSky.banana(g, px, py, 2, 255);
 		g.pose().popPose();
-		g.drawString(this.font, "Banane Client", wx + 29, wy + 13, Palette.ACCENT, true);
+		g.drawString(this.font, "Banana Client", wx + 29, wy + 13, Palette.ACCENT, true);
 		g.drawString(this.font, BananeClient.MC_VERSION, wx + 29, wy + 24, Palette.MUTED, false);
 	}
 

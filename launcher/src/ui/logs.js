@@ -1,5 +1,5 @@
 'use strict';
-/* Banane Client Launcher – Log-Fenster. Copyright (c) 2026 Lennykennt, alle Rechte vorbehalten. */
+/* Banana Client Launcher – Log-Fenster. Copyright (c) 2026 Lennykennt, alle Rechte vorbehalten. */
 const runId = new URLSearchParams(location.search).get('run');
 const logEl = document.getElementById('log');
 const wrap = document.getElementById('wrap');

@@ -1,5 +1,5 @@
 'use strict';
-/* Banane Client Launcher – schwebende Bananen, Herzchen und Funkeln im Hintergrund.
+/* Banana Client Launcher – schwebende Bananen, Herzchen und Funkeln im Hintergrund.
    Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. */
 (function () {
   const canvas = document.getElementById('space');

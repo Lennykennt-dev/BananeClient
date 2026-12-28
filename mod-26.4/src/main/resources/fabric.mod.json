@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "bananeclient",
 	"version": "${version}",
-	"name": "Banane Client",
+	"name": "Banana Client",
 	"description": "Sauberer PvP- und Komfort-Client: 50+ Module, frei verschiebbares HUD, Wegpunkte, Zoom, Fullbright und FPS-Boost.",
 	"authors": ["Lennykennt"],
 	"license": "LicenseRef-Proprietary",

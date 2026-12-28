@@ -748,7 +748,7 @@ pub async fn ensure_client_mod(p: &Profile, jar: Option<PathBuf>, progress: &Pro
     }
     let Some(jar) = jar.filter(|j| j.exists()) else {
         return Ok(Some(format!(
-            "Banane-Client-Mod für Minecraft {} nicht gefunden: Lege die gebaute Datei in den Ordner \"resources\" des Launchers.",
+            "Banana-Client-Mod für Minecraft {} nicht gefunden: Lege die gebaute Datei in den Ordner \"resources\" des Launchers.",
             p.mc_version
         )));
     };
@@ -762,6 +762,40 @@ pub async fn ensure_client_mod(p: &Profile, jar: Option<PathBuf>, progress: &Pro
         modrinth_install(FABRIC_API, "mod", &p.id, progress).await?;
     }
     Ok(None)
+}
+
+/// Dateiname-Vorsilbe für Zusatz-Mods, die der Launcher verwaltet (z. B. 8in1).
+pub const EXTRA_PREFIX: &str = "bananeclient-extra-";
+
+/// Legt die mitgelieferten Zusatz-Mods in passende Profile und räumt sie aus anderen wieder weg.
+/// Eigene Mods des Spielers werden nie angefasst, nur Dateien mit der Vorsilbe `bananeclient-extra-`.
+pub fn sync_extra_mods(p: &Profile, jars: &[PathBuf]) -> Res<()> {
+    let mods = folder(p, "mod")?;
+    let fits = client_mod_fits(p);
+    let wanted: Vec<(String, &PathBuf)> = if fits {
+        jars.iter()
+            .filter_map(|j| j.file_name().map(|n| (format!("{EXTRA_PREFIX}{}", n.to_string_lossy()), j)))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    if let Ok(rd) = std::fs::read_dir(&mods) {
+        for e in rd.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.starts_with(EXTRA_PREFIX) && !wanted.iter().any(|(w, _)| *w == name) {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
+    for (name, src) in wanted {
+        let target = mods.join(&name);
+        let same = std::fs::metadata(&target).ok().map(|m| m.len()) == std::fs::metadata(src).ok().map(|m| m.len())
+            && std::fs::read(&target).ok() == std::fs::read(src).ok();
+        if !same {
+            std::fs::copy(src, &target)?;
+        }
+    }
+    Ok(())
 }
 
 // ---------- VulkanMod ----------

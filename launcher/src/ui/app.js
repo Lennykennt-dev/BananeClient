@@ -1,5 +1,5 @@
 'use strict';
-/* Banane Client Launcher – Oberflaeche. Copyright (c) 2026 Lennykennt, alle Rechte vorbehalten. */
+/* Banana Client Launcher – Oberflaeche. Copyright (c) 2026 Lennykennt, alle Rechte vorbehalten. */
 
 // ---------- Hilfen ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -231,20 +231,21 @@ PAGES.home = () => {
   const acc = activeAccount();
   if (!p) {
     return `<div class="page-head"><div><h1>Willkommen</h1><p class="lead">Leg dein erstes Profil an. Ein Profil ist eine Minecraft-Version mit eigenen Mods, Ressourcenpaketen und Welten.</p></div></div>
-      <div class="empty"><h2>Noch kein Profil</h2><p>Für Banane Client wähle Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4.</p>
+      <div class="empty"><h2>Noch kein Profil</h2><p>Für Banana Client wähle Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4.</p>
       <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" data-action="new-profile">${icon('plus', 16)}Profil erstellen</button>
-      <button class="btn" data-action="import-modpack">${icon('upload', 16)}Modpack importieren</button></div></div>`;
+      <button class="btn" data-action="import-modpack">${icon('upload', 16)}Modpack importieren</button>
+      <button class="btn" data-action="import-launcher">${icon('download', 16)}Von anderem Launcher</button></div></div>`;
   }
   const notices = [];
   if (!acc) notices.push(`<div class="notice info">${icon('user', 18)}<div class="grow">Zum Spielen brauchst du einen Microsoft-Account mit Minecraft Java Edition.</div><button class="btn sm primary" data-action="add-account">Anmelden</button></div>`);
-  if (usesClientMod(p) && S.info && !clientJarFor(p)) notices.push(`<div class="notice">${icon('alert', 18)}<div class="grow">Die Banane-Client-Mod wurde nicht gefunden. Das Spiel startet trotzdem, aber ohne Client-Menü.</div><button class="btn sm" data-action="nav" data-page="settings">Einstellungen</button></div>`);
-  if (!usesClientMod(p)) notices.push(`<div class="notice info">${icon('sparkles', 18)}<div class="grow">Die Banane-Client-Mod läuft nur in Fabric-Profilen mit Minecraft 1.20.1, 1.21.11 oder 26.4. In diesem Profil startet Minecraft ohne Client-Menü.</div><button class="btn sm" data-action="new-profile">Passendes Profil erstellen</button></div>`);
+  if (usesClientMod(p) && S.info && !clientJarFor(p)) notices.push(`<div class="notice">${icon('alert', 18)}<div class="grow">Die Banana-Client-Mod wurde nicht gefunden. Das Spiel startet trotzdem, aber ohne Client-Menü.</div><button class="btn sm" data-action="nav" data-page="settings">Einstellungen</button></div>`);
+  if (!usesClientMod(p)) notices.push(`<div class="notice info">${icon('sparkles', 18)}<div class="grow">Die Banana-Client-Mod läuft nur in Fabric-Profilen mit Minecraft 1.20.1, 1.21.11 oder 26.4. In diesem Profil startet Minecraft ohne Client-Menü.</div><button class="btn sm" data-action="new-profile">Passendes Profil erstellen</button></div>`);
   const others = S.profiles.slice(0, 6);
   return `${notices.length ? `<div class="settings" style="max-width:none;margin-bottom:18px">${notices.join('')}</div>` : ''}
   <div class="hero" style="--hero-color:${esc(p.color)}">
-    ${bananaSvg(p.color)}
+    ${heroFigure(p, acc)}
     <div>
-      <div class="row"><span class="tag mono">${esc(p.mcVersion)}</span><span class="tag ${p.loader}">${p.loader === 'fabric' ? 'Fabric' : 'Vanilla'}</span>${usesClientMod(p) ? '<span class="tag client">Banane Client</span>' : ''}</div>
+      <div class="row"><span class="tag mono">${esc(p.mcVersion)}</span><span class="tag ${p.loader}">${p.loader === 'fabric' ? 'Fabric' : 'Vanilla'}</span>${usesClientMod(p) ? '<span class="tag client">Banana Client</span>' : ''}</div>
       <div class="hero-title" data-no-i18n>${esc(p.name)}</div>
       <div class="facts"><span>Zuletzt gespielt <b>${esc(timeAgo(p.lastPlayed))}</b></span><span>Arbeitsspeicher <b>${(p.memoryMb / 1024).toFixed(1).replace('.0', '')} GB</b></span>${p.server ? `<span>Verbindet mit <b>${esc(p.server)}</b></span>` : ''}</div>
     </div>
@@ -263,6 +264,25 @@ PAGES.home = () => {
       ${quickCard('settings', 'Profil einstellen', 'Version, RAM, Server, Java', 'profile-settings', p.id)}
     </div>
   </div>`;
+};
+
+/** Startseite: mit eigenem Account der eigene Skin, sonst die Banane. */
+function heroFigure(p, acc) {
+  const K = S.skins;
+  const P = acc && K.profileFor === acc.uuid ? K.profile : null;
+  if (!acc || !P) return bananaSvg(p.color);
+  const cape = P.capes ? ((P.capes.find((c) => c.active) || {}).data || '') : '';
+  return `<div class="hero-skin" title="${esc(P.name)}"><canvas class="skin-big" data-skin="${P.skin ? esc(P.skin.data) : ''}" data-slim="${P.skin && P.skin.variant === 'slim' ? 1 : ''}" data-cape="${esc(cape)}" aria-label="Dein Skin"></canvas>
+    <span class="hero-skin-name" data-no-i18n>${esc(P.name)}</span></div>`;
+}
+
+PAGE_MOUNT.home = () => {
+  drawSkins();
+  const acc = activeAccount();
+  const K = S.skins;
+  if (acc && !(K.profileFor === acc.uuid && K.profile) && !K.loading) {
+    loadSkinProfile(false).then(() => { if (S.page === 'home' && K.profileFor === acc.uuid && K.profile) render(); });
+  }
 };
 
 function bananaSvg(color) {
@@ -301,7 +321,7 @@ PAGES.profiles = () => {
         <span class="grow"></span>${isRunning(p.id) ? '<span class="pulse" title="Läuft"></span>' : ''}${playButton(p, false)}</div>
     </div>`).join('');
   return `<div class="page-head"><div><h1>Profile</h1><p class="lead">Jedes Profil hat eine feste Minecraft-Version und eigene Mods, Ressourcenpakete und Welten.</p></div>
-    <div class="row"><button class="btn" data-action="import-modpack">${icon('upload', 16)}Modpack importieren</button><button class="btn primary" data-action="new-profile">${icon('plus', 16)}Neues Profil</button></div></div>
+    <div class="row"><button class="btn" data-action="import-launcher">${icon('download', 16)}Von anderem Launcher</button><button class="btn" data-action="import-modpack">${icon('upload', 16)}Modpack importieren</button><button class="btn primary" data-action="new-profile">${icon('plus', 16)}Neues Profil</button></div></div>
     ${S.profiles.length ? `<div class="grid">${cards}</div>` : `<div class="empty"><h2>Noch keine Profile</h2><p>Erstelle ein Profil oder importiere ein Modpack.</p></div>`}`;
 };
 
@@ -314,7 +334,7 @@ PAGES.profile = () => {
   return `<button class="btn ghost sm" data-action="nav" data-page="profiles" style="margin-left:-10px">${icon('arrowLeft', 16)}Alle Profile</button>
     <div class="page-head" style="margin-top:12px">
       <div class="row" style="gap:16px"><div class="badge-block" style="background:${esc(p.color)};width:56px;height:56px;font-size:20px">${esc(initials(p.name))}</div>
-        <div><h1 data-no-i18n>${esc(p.name)}</h1><div class="row" style="margin-top:8px"><span class="tag mono">${esc(p.mcVersion)}</span><span class="tag ${p.loader}">${p.loader === 'fabric' ? `Fabric${p.loaderVersion ? ` ${esc(p.loaderVersion)}` : ''}` : 'Vanilla'}</span>${usesClientMod(p) ? '<span class="tag client">Banane Client</span>' : ''}</div></div></div>
+        <div><h1 data-no-i18n>${esc(p.name)}</h1><div class="row" style="margin-top:8px"><span class="tag mono">${esc(p.mcVersion)}</span><span class="tag ${p.loader}">${p.loader === 'fabric' ? `Fabric${p.loaderVersion ? ` ${esc(p.loaderVersion)}` : ''}` : 'Vanilla'}</span>${usesClientMod(p) ? '<span class="tag client">Banana Client</span>' : ''}</div></div></div>
       <div class="row"><button class="btn icon" title="Ordner öffnen" aria-label="Ordner öffnen" data-action="open-folder" data-id="${esc(p.id)}">${icon('folder', 18)}</button>
         <button class="btn icon" title="Profil kopieren" aria-label="Profil kopieren" data-action="duplicate-profile" data-id="${esc(p.id)}">${icon('duplicate', 18)}</button>
         ${playButton(p, false)}</div>
@@ -400,7 +420,7 @@ function profileSettings(p) {
     ? `<div class="notice info">${icon('sparkles', 18)}<div>Minecraft ${esc(p.mcVersion)} rendert schon von sich aus mit Vulkan. VulkanMod ist hier nicht nötig.</div></div>`
     : `<div class="set-row"><div class="txt"><b>Vulkan-Renderer (VulkanMod)</b><span>Ersetzt OpenGL durch Vulkan und bringt oft mehr FPS. Sodium, Iris und ImmediatelyFast werden dafür automatisch pausiert, Shader gehen dann nicht.</span></div>
       <label class="switch"><input type="checkbox" name="vulkan" ${p.vulkan ? 'checked' : ''} aria-label="Vulkan-Renderer"><span></span></label></div>`) : ''}
-    ${showClient ? '<div class="notice info">' + icon('sparkles', 18) + '<div>Die Banane-Client-Mod wird in dieses Profil bei jedem Start automatisch eingebunden.</div></div>' : `<div class="notice">${icon('alert', 18)}<div class="grow">Die Banane-Client-Mod ist für Fabric mit Minecraft 1.20.1, 1.21.11 und 26.4 gebaut und läuft in diesem Profil nicht. Stell oben Loader und Version um, damit sie automatisch eingebunden wird.</div></div>`}
+    ${showClient ? '<div class="notice info">' + icon('sparkles', 18) + '<div>Die Banana-Client-Mod wird in dieses Profil bei jedem Start automatisch eingebunden.</div></div>' : `<div class="notice">${icon('alert', 18)}<div class="grow">Die Banana-Client-Mod ist für Fabric mit Minecraft 1.20.1, 1.21.11 und 26.4 gebaut und läuft in diesem Profil nicht. Stell oben Loader und Version um, damit sie automatisch eingebunden wird.</div></div>`}
     <div class="row" style="justify-content:space-between">
       <button type="button" class="btn danger" data-action="delete-profile" data-id="${esc(p.id)}">${icon('trash', 16)}Profil löschen</button>
       <button type="submit" class="btn primary">${icon('check', 16)}Änderungen speichern</button>
@@ -862,13 +882,54 @@ async function playVideo() {
   }
 }
 
+const LAUNCHER_HINT = {
+  'Lunar Client': 'Lunars eingebaute Mods und HUD gehören zu Lunar und lassen sich nicht mitnehmen. Dafür hat Banana Client eigene Module.',
+  'Minecraft Launcher': 'Wird auch von Lunar, Badlion und Feather für Einstellungen und Ressourcenpakete benutzt.',
+};
+
+/** Dialog: Profile anderer Launcher finden und mit einem Klick übernehmen. */
+async function openImportDialog() {
+  openModal(`<h2>Von anderem Launcher übernehmen</h2><p class="muted" style="margin:0">Suche nach Profilen …</p>`);
+  let list;
+  try {
+    list = await window.api.call('import:scan');
+  } catch (e) {
+    closeModal();
+    toast(e.message, 'error');
+    return;
+  }
+  S.importSources = list;
+  const versions = clientVersions();
+  const rows = list.map((x) => {
+    const parts = [];
+    if (x.mods) parts.push(`${x.mods} Mods`);
+    if (x.resourcepacks) parts.push(`${x.resourcepacks} Ressourcenpakete`);
+    if (x.shaderpacks) parts.push(`${x.shaderpacks} Shader`);
+    if (x.hasOptions) parts.push('Einstellungen');
+    const opts = [...new Set([x.mcVersion, ...versions].filter(Boolean))];
+    const pre = x.mcVersion || versions[versions.length - 2] || versions[0];
+    const forge = !['fabric', 'quilt', 'vanilla'].includes(x.loader);
+    const hint = forge ? 'Mit Forge gebaut: Die Mods laufen hier nicht, übernommen werden Pakete und Einstellungen.' : (LAUNCHER_HINT[x.launcher] || '');
+    return `<div class="import-row card">
+      <div class="grow"><div class="row"><span class="tag">${esc(x.launcher)}</span><b data-no-i18n>${esc(x.name)}</b></div>
+        <div class="small muted">${parts.map(esc).join(' · ')}</div>${hint ? `<div class="small muted">${esc(hint)}</div>` : ''}</div>
+      <select class="input" style="width:120px;height:34px" data-import-version="${esc(x.id)}" data-no-i18n aria-label="Minecraft-Version">${opts.map((v) => `<option ${v === pre ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+      <button class="btn primary sm" data-action="import-launcher-run" data-id="${esc(x.id)}">Übernehmen</button>
+    </div>`;
+  }).join('');
+  openModal(`<h2>Von anderem Launcher übernehmen</h2>
+    <p class="muted" style="margin:0 0 10px">Mods, Ressourcenpakete, Shader, Einstellungen und Serverliste werden in ein neues Profil kopiert. Das Original bleibt unverändert.</p>
+    ${list.length ? `<div class="import-list">${rows}</div>` : `<div class="empty"><h2>Nichts gefunden</h2><p>Gesucht wurde nach Minecraft Launcher, Lunar Client, Modrinth App, CurseForge und Prism Launcher.</p></div>`}
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-action="modal-cancel">Schließen</button></div>`);
+}
+
 PAGES.settings = () => {
   const s = S.settings || {};
   const jar = S.info && S.info.clientJar;
   return `<div class="page-head"><div><h1>Einstellungen</h1><p class="lead">Änderungen werden sofort gespeichert.</p></div><span class="hint" id="saved"></span></div>
   <div class="settings">
     <h2 style="margin:8px 0 0">Sprache</h2>
-    <div class="set-row"><div class="txt"><b>Sprache</b><span>Sprache des Launchers und des Banane-Client-Menüs im Spiel.</span></div>
+    <div class="set-row"><div class="txt"><b>Sprache</b><span>Sprache des Launchers und des Banana-Client-Menüs im Spiel.</span></div>
       <div class="segmented" data-no-i18n>${I18N.LANGUAGES.map((l) => `<button class="${(s.language || 'de') === l.code ? 'on' : ''}" data-action="set-language" data-lang="${l.code}">${esc(l.name)}</button>`).join('')}</div></div>
     ${switchRow('gameLanguage', 'Minecraft-Sprache anpassen', 'Stellt beim Start auch die Sprache von Minecraft selbst um.', s.gameLanguage)}
 
@@ -888,8 +949,8 @@ PAGES.settings = () => {
     ${switchRow('minimizeOnLaunch', 'Launcher beim Spielstart minimieren', 'Der Launcher läuft im Hintergrund weiter.', s.minimizeOnLaunch)}
     ${switchRow('showSnapshots', 'Snapshots anzeigen', 'Entwicklungsversionen in der Versionsauswahl zeigen.', s.showSnapshots)}
 
-    <h2 style="margin:18px 0 0">Banane Client und Java</h2>
-    <div class="set-row"><div class="txt"><b>Banane-Client-Mod</b><span>${jar ? esc(jar) : 'Nicht gefunden. Lege die gebauten Dateien in den Ordner "resources" oder wähle eine eigene Datei (nur zum Testen).'}</span></div>
+    <h2 style="margin:18px 0 0">Banana Client und Java</h2>
+    <div class="set-row"><div class="txt"><b>Banana-Client-Mod</b><span>${jar ? esc(jar) : 'Nicht gefunden. Lege die gebauten Dateien in den Ordner "resources" oder wähle eine eigene Datei (nur zum Testen).'}</span></div>
       <button class="btn" data-action="pick-jar">${icon('folder', 16)}Datei wählen</button>${s.clientJarPath ? `<button class="btn ghost" data-action="clear-setting" data-key="clientJarPath">Zurücksetzen</button>` : ''}</div>
     <div class="set-row"><div class="txt"><b>Eigenes Java (optional)</b><span>${s.javaPath ? esc(s.javaPath) : 'Automatisch: Der Launcher lädt das passende Java von Mojang.'}</span></div>
       <button class="btn" data-action="pick-java">${icon('folder', 16)}Datei wählen</button>${s.javaPath ? `<button class="btn ghost" data-action="clear-setting" data-key="javaPath">Zurücksetzen</button>` : ''}</div>
@@ -916,7 +977,7 @@ async function saveSetting(key, value) {
 
 // ---------- Profil erstellen ----------
 async function newProfileDialog() {
-  openModal(`<h2>Neues Profil</h2><p class="muted" style="margin:0">Wähle Version und Loader. Für Banane Client: Fabric mit Minecraft 1.20.1, 1.21.11 oder 26.4.</p>
+  openModal(`<h2>Neues Profil</h2><p class="muted" style="margin:0">Wähle Version und Loader. Für Banana Client: Fabric mit Minecraft 1.20.1, 1.21.11 oder 26.4.</p>
     <form id="np-form"><div class="body">
       <div class="field"><label for="np-name">Name</label><input class="input" id="np-name" name="name" maxlength="40" placeholder="z. B. PvP" required></div>
       <div class="two">
@@ -925,8 +986,8 @@ async function newProfileDialog() {
       </div>
       <label class="check" id="np-rec-row"><label class="switch"><input type="checkbox" name="recommended" checked><span></span></label>
         <div><b>Empfohlene Mods installieren</b><span>Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling und Mod Menu für mehr FPS.</span></div></label>
-      <div class="notice info" id="np-client">${icon('sparkles', 18)}<div>Die Banane-Client-Mod wird bei diesem Profil automatisch eingebunden.</div></div>
-      <div class="notice" id="np-noclient" hidden>${icon('alert', 18)}<div>Die Banane-Client-Mod läuft nur mit Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4. Mit dieser Auswahl startet das Profil ohne sie.</div></div>
+      <div class="notice info" id="np-client">${icon('sparkles', 18)}<div>Die Banana-Client-Mod wird bei diesem Profil automatisch eingebunden.</div></div>
+      <div class="notice" id="np-noclient" hidden>${icon('alert', 18)}<div>Die Banana-Client-Mod läuft nur mit Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4. Mit dieser Auswahl startet das Profil ohne sie.</div></div>
       <div class="hint" id="np-status" data-task-text></div>
     </div>
     <div class="foot"><button type="button" class="btn ghost" data-action="modal-cancel">Abbrechen</button><button type="submit" class="btn primary" id="np-submit">${icon('plus', 16)}Profil erstellen</button></div></form>`, async (modal) => {
@@ -1152,6 +1213,29 @@ const ACTIONS = {
     }
   },
   external: (el) => quiet('shell:openExternal', el.dataset.url),
+  'import-launcher': () => openImportDialog(),
+  'import-launcher-run': async (el) => {
+    const src = (S.importSources || []).find((x) => x.id === el.dataset.id);
+    if (!src) return;
+    const sel = document.querySelector(`select[data-import-version="${CSS.escape(src.id)}"]`);
+    const mc = sel ? sel.value : (src.mcVersion || '');
+    if (!mc) { toast('Bitte eine Minecraft-Version wählen', 'warn'); return; }
+    el.disabled = true;
+    el.textContent = 'Wird übernommen …';
+    try {
+      const res = await window.api.call('import:run', src.id, src.name, mc);
+      closeModal();
+      await refreshProfiles();
+      S.settings.selectedProfile = res.profile.id;
+      if (res.summary && res.summary.skippedMods) toast('Forge-Mods laufen nicht mit Fabric und wurden weggelassen. Pakete und Einstellungen sind übernommen.', 'warn', 9000);
+      toast(`Profil "${res.profile.name}" übernommen`, 'ok');
+      go('profile', { view: { profileId: res.profile.id, tab: res.profile.loader === 'fabric' ? 'mod' : 'resourcepack', filter: '' } });
+    } catch (e) {
+      el.disabled = false;
+      el.textContent = 'Übernehmen';
+      toast(e.message, 'error');
+    }
+  },
   'import-modpack': async () => {
     try {
       const res = await window.api.call('modpack:importFile');

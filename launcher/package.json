@@ -1,6 +1,6 @@
 {
   "name": "bananeclient-launcher",
-  "productName": "Banane Client Launcher",
+  "productName": "Banana Client Launcher",
   "version": "1.0.0",
   "description": "Minecraft-Launcher in Rust (Tauri) mit Profilen, Modrinth/CurseForge, Microsoft-Login und VulkanMod",
   "author": "Lennykennt",

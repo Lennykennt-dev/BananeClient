@@ -465,3 +465,76 @@ fn youtube_links_erkennen() {
     assert_eq!(watch_url("https://youtu.be/dQw4w9WgXcQ?t=42").as_deref(), Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s"));
     assert_eq!(watch_url("https://youtu.be/dQw4w9WgXcQ").as_deref(), Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
 }
+
+#[test]
+fn zusatz_mods_nur_in_passende_profile() {
+    let h = home();
+    let extra = h.join("extra");
+    std::fs::create_dir_all(&extra).unwrap();
+    let jar = extra.join("8in1.jar");
+    write(&jar, "achtinone");
+    let fab = profiles::create(&json!({ "name": "E", "mcVersion": "1.21.11", "loader": "fabric" })).unwrap();
+    write(&mods_dir(&fab).join("eigene-mod.jar"), "meins");
+    content::sync_extra_mods(&fab, &[jar.clone()]).unwrap();
+    let target = mods_dir(&fab).join(format!("{}8in1.jar", content::EXTRA_PREFIX));
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "achtinone");
+    // ohne Zusatz-Mods wird die verwaltete Datei entfernt, die eigene Mod bleibt
+    content::sync_extra_mods(&fab, &[]).unwrap();
+    assert!(!target.exists());
+    assert!(mods_dir(&fab).join("eigene-mod.jar").exists());
+    // Vanilla-Profil bekommt nie Zusatz-Mods
+    let van = profiles::create(&json!({ "name": "V2", "mcVersion": "1.21.11", "loader": "vanilla" })).unwrap();
+    content::sync_extra_mods(&van, &[jar]).unwrap();
+    assert!(!mods_dir(&van).join(format!("{}8in1.jar", content::EXTRA_PREFIX)).exists());
+}
+
+#[test]
+fn profile_aus_anderen_launchern_finden_und_uebernehmen() {
+    use crate::importer::{scan_in, import, version_in};
+    assert_eq!(version_in("Fabulously Optimized 1.21.4").as_deref(), Some("1.21.4"));
+    assert_eq!(version_in("fabric-1.20.1").as_deref(), Some("1.20.1"));
+    assert_eq!(version_in("Mein Pack").as_deref(), None);
+    let base = home().join("fremd");
+    let appdata = base.join("AppData");
+    let user = base.join("User");
+    // .minecraft mit Paketen und Einstellungen
+    write(&appdata.join(".minecraft").join("resourcepacks").join("Pack.zip"), "zip");
+    write(&appdata.join(".minecraft").join("options.txt"), "fov:0.5");
+    // Lunar mit eigenem Fabric-Ordner
+    write(&user.join(".lunarclient").join("profiles").join("lunar").join("1.21").join("mods").join("fabric-1.21.11").join("zoom.jar"), "z");
+    // Prism-Instanz mit Fabric
+    let prism = appdata.join("PrismLauncher").join("instances").join("PvP");
+    write(&prism.join("mmc-pack.json"), r#"{"components":[{"uid":"net.minecraft","version":"1.20.1"},{"uid":"net.fabricmc.fabric-loader","version":"0.16.0"}]}"#);
+    write(&prism.join("instance.cfg"), "name=Mein PvP\n");
+    write(&prism.join(".minecraft").join("mods").join("sodium.jar"), "s");
+    write(&prism.join(".minecraft").join("mods").join("bananeclient.jar"), "alt");
+    // CurseForge mit Forge
+    let cf = user.join("curseforge").join("minecraft").join("Instances").join("RLCraft");
+    write(&cf.join("minecraftinstance.json"), r#"{"name":"RLCraft","gameVersion":"1.12.2","baseModLoader":{"name":"forge-14.23.5"}}"#);
+    write(&cf.join("mods").join("big.jar"), "f");
+
+    let list = scan_in(&appdata, &user);
+    let mc = list.iter().find(|s| s.launcher == "Minecraft Launcher").expect("Minecraft Launcher");
+    assert_eq!((mc.resourcepacks, mc.has_options, mc.loader.as_str()), (1, true, "vanilla"));
+    let lunar = list.iter().find(|s| s.launcher == "Lunar Client").expect("Lunar");
+    assert_eq!((lunar.mc_version.as_deref(), lunar.mods, lunar.loader.as_str()), (Some("1.21.11"), 1, "fabric"));
+    let pr = list.iter().find(|s| s.launcher == "Prism Launcher").expect("Prism");
+    assert_eq!((pr.name.as_str(), pr.mc_version.as_deref(), pr.loader.as_str(), pr.mods), ("Mein PvP", Some("1.20.1"), "fabric", 2));
+    let forge = list.iter().find(|s| s.launcher == "CurseForge").expect("CurseForge");
+    assert_eq!((forge.loader.as_str(), forge.mc_version.as_deref()), ("forge", Some("1.12.2")));
+
+    // Prism übernehmen: Mods ohne alte Client-Mod
+    let (p, sum) = import(pr, "", "1.20.1").unwrap();
+    assert_eq!((p.name.as_str(), p.loader.as_str(), p.mc_version.as_str()), ("Mein PvP", "fabric", "1.20.1"));
+    assert!(mods_dir(&p).join("sodium.jar").exists());
+    assert!(!mods_dir(&p).join("bananeclient.jar").exists());
+    assert_eq!(sum["mods"], 1);
+    // Lunar übernehmen: Mods aus dem Lunar-Ordner, Pakete und Einstellungen aus .minecraft
+    let (l, _) = import(lunar, "Von Lunar", "1.21.11").unwrap();
+    let g = profiles::game_dir(&l);
+    assert!(g.join("mods").join("zoom.jar").exists() && g.join("resourcepacks").join("Pack.zip").exists() && g.join("options.txt").exists());
+    // Forge-Mods passen nicht in ein Fabric-/Vanilla-Profil
+    let (f, sum) = import(forge, "", "1.12.2").unwrap();
+    assert_eq!(f.loader, "vanilla");
+    assert_eq!(sum["skippedMods"], 1);
+}

@@ -1,9 +1,9 @@
-Banane Client – Lizenzbedingungen (proprietäre Lizenz)
+Banana Client – Lizenzbedingungen (proprietäre Lizenz)
 ====================================================
 
 Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten.
 
-Diese Bedingungen gelten für die gesamte Software "Banane Client" (Fabric-Mod, Launcher,
+Diese Bedingungen gelten für die gesamte Software "Banana Client" (Fabric-Mod, Launcher,
 Downloader/Installer und Download-Seite) einschließlich Quellcode, Grafiken und Texten
 ("die Software"). Inhaber aller Rechte ist Lennykennt ("der Rechteinhaber").
 

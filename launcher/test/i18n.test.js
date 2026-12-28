@@ -1,5 +1,5 @@
 'use strict';
-/* Banane Client Launcher – Test der Übersetzungen. Copyright (c) 2026 Lennykennt. */
+/* Banana Client Launcher – Test der Übersetzungen. Copyright (c) 2026 Lennykennt. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

@@ -1,4 +1,4 @@
-/* Banane Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
+/* Banana Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
 package bananeclient;
 
 import bananeclient.modules.WaypointMarkerModule;
@@ -199,7 +199,7 @@ public final class Waypoints {
 	}
 
 	static void msg(String text) {
-		if (mc().player != null) mc().player.sendSystemMessage(Component.literal("§e[Banane Client]§r " + text));
+		if (mc().player != null) mc().player.sendSystemMessage(Component.literal("§e[Banana Client]§r " + text));
 	}
 
 	/** Setzt beim Tod automatisch einen Todespunkt (ersetzt den vorherigen). */

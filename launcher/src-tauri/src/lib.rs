@@ -1,4 +1,4 @@
-//! Banane Client Launcher – Hauptprogramm (Rust + Tauri).
+//! Banana Client Launcher – Hauptprogramm (Rust + Tauri).
 //! Die Oberfläche ruft alles über einen einzigen Befehl `call(channel, args)` auf.
 //! Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt.
 pub mod accounts;
@@ -18,6 +18,7 @@ pub mod skins;
 pub mod store;
 pub mod versions;
 pub mod video;
+pub mod importer;
 
 #[cfg(test)]
 mod tests;
@@ -142,6 +143,21 @@ fn client_jar_for(mc: &str) -> Option<PathBuf> {
     candidates.into_iter().find(|c| c.exists())
 }
 
+/// Zusatz-Mods für eine Minecraft-Version: alle .jar in `resources/extra-mods/<version>/`.
+fn extra_mods_for(mc: &str) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Ok(dir) = app().path().resource_dir() {
+        dirs.push(dir.join("resources").join("extra-mods").join(mc));
+    }
+    dirs.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("resources").join("extra-mods").join(mc));
+    let Some(dir) = dirs.into_iter().find(|d| d.is_dir()) else { return Vec::new() };
+    let mut jars: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jar")).collect())
+        .unwrap_or_default();
+    jars.sort();
+    jars
+}
+
 fn client_jars() -> Value {
     let mut m = Map::new();
     for v in content::CLIENT_MOD_VERSIONS {
@@ -174,7 +190,10 @@ async fn sync_profile(profile_id: &str, progress: &Progress) {
     match content::ensure_client_mod(&p, client_jar_for(&p.mc_version), progress).await {
         Ok(Some(w)) => toast("warn", w),
         Ok(None) => {}
-        Err(e) => toast("warn", format!("Banane-Client-Mod konnte nicht eingebunden werden: {}", e.message)),
+        Err(e) => toast("warn", format!("Banana-Client-Mod konnte nicht eingebunden werden: {}", e.message)),
+    }
+    if let Err(e) = content::sync_extra_mods(&p, &extra_mods_for(&p.mc_version)) {
+        toast("warn", format!("Zusatz-Mods konnten nicht eingebunden werden: {}", e.message));
     }
     match content::sync_vulkan(&p, progress).await {
         Ok(Some(w)) => toast("warn", w),
@@ -186,7 +205,7 @@ async fn sync_profile(profile_id: &str, progress: &Progress) {
 // ---------- Fenster ----------
 fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("ui/index.html".into()))
-        .title("Banane Client Launcher")
+        .title("Banana Client Launcher")
         .inner_size(1200.0, 760.0)
         .min_inner_size(980.0, 640.0)
         .decorations(false)
@@ -267,7 +286,7 @@ fn open_video_window(target: &str) -> Res<()> {
         return Ok(());
     }
     let win = WebviewWindowBuilder::new(app(), "video", WebviewUrl::External(url))
-        .title("Banane Video")
+        .title("Banana Video")
         .inner_size(480.0, 300.0)
         .min_inner_size(240.0, 160.0)
         .always_on_top(true)
@@ -655,6 +674,33 @@ async fn dispatch(channel: &str, a: Vec<Value>) -> Res<Value> {
             };
             task_done(&task);
             out?
+        }
+        "import:scan" => {
+            let list = tokio::task::spawn_blocking(importer::scan).await.map_err(|e| Error::new(e.to_string()))?;
+            serde_json::to_value(list)?
+        }
+        "import:run" => {
+            let id = arg_s(&a, 0);
+            let name = arg_s(&a, 1);
+            let mc = arg_s(&a, 2);
+            let task = "launcher-import".to_string();
+            let pr = progress_for(task.clone());
+            pr("Inhalte werden übernommen", 0, 1);
+            let out = tokio::task::spawn_blocking(move || {
+                let src = importer::scan().into_iter().find(|s| s.id == id)
+                    .ok_or_else(|| Error::new("Dieses Profil wurde nicht mehr gefunden"))?;
+                let mc = if mc.is_empty() { src.mc_version.clone().unwrap_or_default() } else { mc };
+                importer::import(&src, &name, &mc)
+            }).await.map_err(|e| Error::new(e.to_string()))?;
+            let res = match out {
+                Ok((p, summary)) => {
+                    after_new_profile(&p.id, &task).await?;
+                    Ok(json!({ "profile": p, "summary": summary }))
+                }
+                Err(e) => Err(e),
+            };
+            task_done(&task);
+            res?
         }
         "modpack:importFile" => {
             let title = if setting_str("language") == "en" { "Import modpack" } else { "Modpack importieren" };

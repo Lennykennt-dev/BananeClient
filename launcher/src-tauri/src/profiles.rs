@@ -199,7 +199,7 @@ pub fn remove(id: &str, delete_files: bool) -> Res<()> {
     Ok(())
 }
 
-fn copy_dir(src: &std::path::Path, dst: &std::path::Path) -> Res<()> {
+pub fn copy_dir(src: &std::path::Path, dst: &std::path::Path) -> Res<()> {
     std::fs::create_dir_all(dst)?;
     for e in std::fs::read_dir(src)? {
         let e = e?;

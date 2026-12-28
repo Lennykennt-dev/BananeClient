@@ -1,4 +1,4 @@
-/* Banane Client Launcher – Oberflaeche im Bananen-Look. Copyright (c) 2026 Lennykennt, alle Rechte vorbehalten. */
+/* Banana Client Launcher – Oberflaeche im Bananen-Look. Copyright (c) 2026 Lennykennt, alle Rechte vorbehalten. */
 @font-face { font-family: 'Fredoka'; src: url('assets/fonts/fredoka-latin-wght-normal.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: 'Fredoka'; src: url('assets/fonts/fredoka-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 300 700; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF, U+20A0-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'Nunito'; src: url('assets/fonts/nunito-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
@@ -192,6 +192,15 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px;
 .banana .spark.c { animation-delay: 1.6s; }
 @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.6) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } }
 .hero > * { position: relative; }
+.hero > .hero-skin { position: absolute; right: 300px; top: 18px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.hero-skin canvas.skin-big { width: 150px; height: 225px; filter: drop-shadow(0 14px 18px rgba(122, 82, 40, 0.28)); }
+.hero-skin-name { margin-top: 4px; font-weight: 650; color: var(--cocoa); background: rgba(255, 255, 255, 0.7); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.import-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow: auto; padding-right: 4px; }
+.import-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.import-row .row { gap: 8px; flex-wrap: wrap; }
+.import-row .tag { white-space: nowrap; }
+.import-row .grow { min-width: 0; flex: 1; }
+.modal:has(.import-list) { width: min(680px, 92vw); max-width: none; }
 .hero-title { font-family: var(--display); color: var(--cocoa); font-size: 46px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.02; margin: 10px 0 8px; max-width: 16ch; overflow-wrap: anywhere; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 13px; }
 .facts b { color: var(--text); font-weight: 800; }

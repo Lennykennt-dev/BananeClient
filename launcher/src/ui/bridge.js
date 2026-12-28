@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Banane Client Launcher – Verbindung zwischen Oberfläche und Rust-Kern (Tauri).
+ * Banana Client Launcher – Verbindung zwischen Oberfläche und Rust-Kern (Tauri).
  * Stellt window.api.call/on bereit und zeichnet die Fensterknöpfe.
  * Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt.
  */

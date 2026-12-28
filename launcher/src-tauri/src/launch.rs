@@ -11,7 +11,7 @@ use std::process::Stdio;
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::sync::oneshot;
 
-pub const LAUNCHER_NAME: &str = "Banane Client";
+pub const LAUNCHER_NAME: &str = "Banana Client";
 pub const LAUNCHER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Zerlegt Zusatzargumente wie eine Shell (Anführungszeichen auch mitten im Argument).

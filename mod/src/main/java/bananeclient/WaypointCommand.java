@@ -1,4 +1,4 @@
-/* Banane Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
+/* Banana Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
 package bananeclient;
 
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;

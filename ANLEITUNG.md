@@ -1,4 +1,4 @@
-# Banane Client – Anleitung
+# Banana Client – Anleitung
 
 Diese Anleitung führt dich in fünf Schritten von den Quelldateien zum fertigen Installer.
 Rechteinhaber in Lizenz und Dateiköpfen ist **Lennykennt**. Den schnellsten Weg zum fertigen Download für andere
@@ -40,7 +40,7 @@ Jeder Launcher außer dem offiziellen braucht eine eigene, von Mojang freigegebe
 
 1. Auf **portal.azure.com** mit einem Microsoft-Konto anmelden (kostenlos).
 2. **App-Registrierungen → Neue Registrierung**
-   - Name: `Banane Client Launcher`
+   - Name: `Banana Client Launcher`
    - Unterstützte Kontotypen: **Nur persönliche Microsoft-Konten**
    - Umleitungs-URI: Plattform **Öffentlicher Client/nativ (mobil und Desktop)**, Wert
      `https://login.microsoftonline.com/common/oauth2/nativeclient`
@@ -97,7 +97,7 @@ Was der Launcher kann:
   und einen deiner Umhänge wählen. Die Sammlung liegt in `%APPDATA%\.bananeclient\launcher\skins`.
   Mojang erlaubt nur wenige Skin-Wechsel kurz hintereinander; andere sehen den neuen Skin, sobald du einem Server
   neu beitrittst.
-- Die **Banane-Client-Mod** und die Fabric API werden automatisch in jedes Profil gelegt, in dem die Mod laufen kann
+- Die **Banana-Client-Mod** und die Fabric API werden automatisch in jedes Profil gelegt, in dem die Mod laufen kann
   (Fabric mit Minecraft 1.20.1, 1.21.11 oder 26.4, jeweils die passende Version): beim Erstellen, beim Ändern, beim
   Modpack-Import und vor jedem Start. Aus anderen Profilen wird sie automatisch entfernt, damit Minecraft dort nicht
   abstürzt; der Launcher zeigt dann einen Hinweis.
@@ -109,7 +109,7 @@ nicht zusammen mit VulkanMod laufen (Shader gehen dann nicht). Schaltest du ihn 
 Gibt es VulkanMod für die Version des Profils nicht, schaltet der Launcher den Schalter mit einem Hinweis wieder aus.
 
 **Sprache:** Unter *Einstellungen → Sprache* wählst du Deutsch oder English. Das gilt sofort für den Launcher und das
-Log-Fenster und beim nächsten Spielstart auch für das Banane-Client-Menü im Spiel (Module, Einstellungen, Meldungen).
+Log-Fenster und beim nächsten Spielstart auch für das Banana-Client-Menü im Spiel (Module, Einstellungen, Meldungen).
 Ist *Minecraft-Sprache anpassen* an, stellt der Launcher auch Minecraft selbst auf die gewählte Sprache um.
 Neue Texte trägst du in `launcher/src/shared/i18n.js` (Launcher) und `mod/src/main/java/bananeclient/Lang.java`
 (Mod) ein.
@@ -144,7 +144,7 @@ Am Ende gibt es diese Dateien zum Herunterladen und eine eigene Webseite mit Dow
 
 **Eine neue Version veröffentlichen:**
 1. Auf github.com im Repository den Reiter **Actions** öffnen.
-2. Links **"Banane Client veröffentlichen"** wählen → **Run workflow** → grün bestätigen.
+2. Links **"Banana Client veröffentlichen"** wählen → **Run workflow** → grün bestätigen.
 3. Nach etwa 15–25 Minuten liegt unter **Releases** die neue Version mit allen Dateien.
    GitHub baut dabei beide Mods, legt sie in den Launcher, baut Setup und Downloader in Rust und lädt alles hoch.
 
@@ -154,7 +154,7 @@ der neuesten Version, du musst keine Links anpassen. Die Seite aktualisiert sich
 `download-seite` von selbst.
 
 **Für ein Update** erhöhst du in `launcher/package.json` die Zeile `"version": "1.0.0"` (z. B. auf `1.0.1`), klickst in
-GitHub Desktop auf *Commit to main* und *Push origin* und startest dann wieder "Banane Client veröffentlichen".
+GitHub Desktop auf *Commit to main* und *Push origin* und startest dann wieder "Banana Client veröffentlichen".
 
 **Gut zu wissen**
 - Windows zeigt bei neuen, nicht signierten Programmen eine SmartScreen-Warnung ("Unbekannter Herausgeber").
@@ -206,6 +206,18 @@ hergibt: *Actionbar* und *Titel* lassen sich dort nicht verschieben.
 Zähler für *Totems*, *Goldäpfel*, *Perlen* (mit Wartezeit) und *Tränke*, *Wenig-Leben-Warnung* (roter Rand) und
 *Treffer-Sound* und *Hitboxen* (wie F3 + B, nur per Modul). Das sind reine Anzeigen: Sie zeigen nur, was dein Spiel sowieso weiß, und helfen nicht beim Treffen.
 
+**Von anderem Launcher übernehmen (Launcher):** Unter *Profile → Von anderem Launcher* zeigt der Launcher alle
+gefundenen Profile aus Minecraft Launcher, Lunar Client, Modrinth App, CurseForge und Prism Launcher. Ein Klick auf
+*Übernehmen* kopiert Mods, Ressourcenpakete, Shader, Einstellungen und Serverliste in ein neues Profil. Lunars
+eingebaute Mods und HUD gehören zu Lunar und lassen sich nicht mitnehmen; Forge-Mods laufen nicht mit Fabric.
+
+**8in1 (nur 1.21.11):** Die Mod *8in1* von einem Freund (mit Erlaubnis eingebunden) kommt automatisch in jedes
+1.21.11-Profil. Im Spiel **Rechts-Alt** drücken: Ressourcenpakete suchen und herunterladen, Pakete mischen und
+Mods installieren, ohne Browser. Ressourcenpakete gehen sofort, neue Mods erst nach einem Neustart von Minecraft
+(das kann Minecraft technisch nicht anders). Die Datei liegt in `launcher/resources/extra-mods/1.21.11/`.
+
+**Startseite:** Sobald du mit deinem Microsoft-Account angemeldet bist, zeigt die Startseite deinen eigenen Skin.
+
 **Video-Fenster (Launcher):** Im Launcher unter *Video* einen YouTube-Link einfügen und *Abspielen* drücken. Das Video
 läuft in einem kleinen Fenster oben rechts, das im Vordergrund bleibt. Spiel Minecraft dafür im Fenster oder
 maximiert, nicht im Vollbild (F11), sonst liegt das Video hinter dem Spiel.
@@ -230,7 +242,7 @@ Freecam, weil man damit in fremde Basen schauen kann. Frag im Zweifel ein Teammi
 Im HUD-Editor sind Beispiele für Bossleiste, Scoreboard, Effekt-Symbole, Actionbar und Titel zu sehen und
 verschiebbar. Herzen, Hunger, Rüstung und Level bleiben fest. Alle Einstellungen und Positionen werden sofort in
 `config/bananeclient.json` gespeichert und bleiben nach einem Neustart erhalten. Tasten lassen sich unter
-*Optionen → Steuerung → Banane Client* ändern.
+*Optionen → Steuerung → Banana Client* ändern.
 
 **Durchsichtiges Menü:** Das Modul *Menüstil* (Kategorie HUD) macht Menü und Einstellungsfenster
 durchsichtig, sodass die Welt sichtbar bleibt. Per Rechtsklick stellst du die Transparenz (0–90 %), Unschärfe,
@@ -247,5 +259,5 @@ FerriteCore, ImmediatelyFast, EntityCulling), die der Launcher beim Erstellen ei
 | "Azure-App-ID ist ungültig" | Kontotyp muss "persönliche Microsoft-Konten" enthalten, Umleitungs-URI prüfen (Schritt 2). |
 | "Mojang hat deine Azure-App noch nicht freigeschaltet" | Freigabe-Antrag abwarten (Schritt 2, Punkt 5). |
 | "besitzt Minecraft: Java Edition nicht" | Mit dem Konto anmelden, das Minecraft gekauft hat. |
-| "Banane-Client-Mod nicht gefunden" | die passende `bananeclient-<Version>.jar` (1.20.1, 1.21.11 oder 26.4) in `launcher/resources` legen oder unter *Einstellungen → Banane-Client-Mod* auswählen. |
+| "Banana-Client-Mod nicht gefunden" | die passende `bananeclient-<Version>.jar` (1.20.1, 1.21.11 oder 26.4) in `launcher/resources` legen oder unter *Einstellungen → Banana-Client-Mod* auswählen. |
 | Spiel stürzt sofort ab | Log-Fenster öffnen, auf *Fehler* filtern und die roten Zeilen kopieren. Oft hilft es, im Profil einzelne Mods zu deaktivieren. |

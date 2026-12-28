@@ -1,7 +1,7 @@
 [package]
 name = "bananeclient-launcher"
 version = "1.0.0"
-description = "Banane Client Launcher"
+description = "Banana Client Launcher"
 authors = ["Lennykennt"]
 license-file = "../../LICENSE.txt"
 edition = "2021"

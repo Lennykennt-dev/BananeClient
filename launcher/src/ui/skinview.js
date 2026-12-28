@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Banane Client Launcher – zeichnet einen Minecraft-Skin als Figur (Vorder- oder Rückseite).
+ * Banana Client Launcher – zeichnet einen Minecraft-Skin als Figur (Vorder- oder Rückseite).
  * Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt.
  */
 (function () {

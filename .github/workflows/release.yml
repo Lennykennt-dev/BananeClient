@@ -1,8 +1,8 @@
-# Banane Client: baut die Mods (1.20.1, 1.21.11, 26.4), den Rust-Launcher (Tauri) und den Downloader
+# Banana Client: baut die Mods (1.20.1, 1.21.11, 26.4), den Rust-Launcher (Tauri) und den Downloader
 # und veröffentlicht alles als GitHub-Release.
-# Start: Reiter "Actions" -> "Banane Client veröffentlichen" -> "Run workflow".
+# Start: Reiter "Actions" -> "Banana Client veröffentlichen" -> "Run workflow".
 # Die Versionsnummer kommt aus launcher/package.json ("version"). Für ein Update dort erhöhen.
-name: Banane Client veröffentlichen
+name: Banana Client veröffentlichen
 on:
   workflow_dispatch:
 
@@ -95,5 +95,5 @@ jobs:
           if gh release view "v$VERSION" > /dev/null 2>&1; then
             gh release upload "v$VERSION" out/* --clobber
           else
-            gh release create "v$VERSION" out/* --title "Banane Client $VERSION" --notes "Lade **BananeClient-Downloader.exe** herunter und starte sie. Ohne Internet beim Installieren: **BananeClient-Setup.exe**."
+            gh release create "v$VERSION" out/* --title "Banana Client $VERSION" --notes "Lade **BananeClient-Downloader.exe** herunter und starte sie. Ohne Internet beim Installieren: **BananeClient-Setup.exe**."
           fi

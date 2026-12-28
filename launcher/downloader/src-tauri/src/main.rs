@@ -1,4 +1,4 @@
-//! Banane Client Downloader – lädt das aktuelle Setup von GitHub und startet es.
+//! Banana Client Downloader – lädt das aktuelle Setup von GitHub und startet es.
 //! Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 

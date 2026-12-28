@@ -1,4 +1,4 @@
-/* Banane Client Launcher – Übersetzungen. Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
+/* Banana Client Launcher – Übersetzungen. Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
 /*
  * Die Oberfläche ist auf Deutsch geschrieben. Für Englisch werden Texte über diese Tabelle ersetzt:
  * zuerst exakt, sonst über Muster (für Texte mit Namen, Zahlen usw.).
@@ -16,6 +16,22 @@
   ];
 
   const EN = {
+    // Import aus anderen Launchern
+    "Von anderem Launcher": "From another launcher",
+    "Von anderem Launcher übernehmen": "Import from another launcher",
+    "Suche nach Profilen …": "Looking for profiles …",
+    "Mods, Ressourcenpakete, Shader, Einstellungen und Serverliste werden in ein neues Profil kopiert. Das Original bleibt unverändert.": "Mods, resource packs, shaders, settings and the server list are copied into a new profile. The original stays unchanged.",
+    "Nichts gefunden": "Nothing found",
+    "Gesucht wurde nach Minecraft Launcher, Lunar Client, Modrinth App, CurseForge und Prism Launcher.": "Searched for Minecraft Launcher, Lunar Client, Modrinth App, CurseForge and Prism Launcher.",
+    "Wird übernommen …": "Importing …",
+    "Lunars eingebaute Mods und HUD gehören zu Lunar und lassen sich nicht mitnehmen. Dafür hat Banana Client eigene Module.": "Lunar's built-in mods and HUD belong to Lunar and cannot be taken along. Banana Client has its own modules for that.",
+    "Wird auch von Lunar, Badlion und Feather für Einstellungen und Ressourcenpakete benutzt.": "Also used by Lunar, Badlion and Feather for settings and resource packs.",
+    "Mit Forge gebaut: Die Mods laufen hier nicht, übernommen werden Pakete und Einstellungen.": "Built with Forge: the mods do not run here; packs and settings are imported.",
+    "Forge-Mods laufen nicht mit Fabric und wurden weggelassen. Pakete und Einstellungen sind übernommen.": "Forge mods do not run with Fabric and were left out. Packs and settings were imported.",
+    "Dieses Profil wurde nicht mehr gefunden": "This profile could not be found anymore",
+    "Inhalte werden übernommen": "Copying content",
+    "Einstellungen und Ressourcenpakete": "Settings and resource packs",
+    "Dein Skin": "Your skin",
     // Video
     "Video": "Video",
     "Schau ein YouTube-Video in einem kleinen Fenster oben rechts, das beim Spielen im Vordergrund bleibt.": "Watch a YouTube video in a small window in the top right that stays on top while you play.",
@@ -95,11 +111,11 @@
     // Startseite
     'Willkommen': 'Welcome',
     'Leg dein erstes Profil an. Ein Profil ist eine Minecraft-Version mit eigenen Mods, Ressourcenpaketen und Welten.': 'Create your first profile. A profile is a Minecraft version with its own mods, resource packs and worlds.',
-    'Noch kein Profil': 'No profile yet', 'Für Banane Client wähle Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4.': 'For Banane Client, choose Fabric and Minecraft 1.20.1, 1.21.11 or 26.4.',
+    'Noch kein Profil': 'No profile yet', 'Für Banana Client wähle Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4.': 'For Banana Client, choose Fabric and Minecraft 1.20.1, 1.21.11 or 26.4.',
     'Profil erstellen': 'Create profile', 'Modpack importieren': 'Import modpack',
     'Zum Spielen brauchst du einen Microsoft-Account mit Minecraft Java Edition.': 'To play, you need a Microsoft account that owns Minecraft: Java Edition.',
-    'Die Banane-Client-Mod wurde nicht gefunden. Das Spiel startet trotzdem, aber ohne Client-Menü.': 'The Banane Client mod was not found. The game still starts, but without the client menu.',
-    'Die Banane-Client-Mod läuft nur in Fabric-Profilen mit Minecraft 1.20.1, 1.21.11 oder 26.4. In diesem Profil startet Minecraft ohne Client-Menü.': 'The Banane Client mod only runs in Fabric profiles with Minecraft 1.20.1, 1.21.11 or 26.4. This profile starts without the client menu.',
+    'Die Banana-Client-Mod wurde nicht gefunden. Das Spiel startet trotzdem, aber ohne Client-Menü.': 'The Banana Client mod was not found. The game still starts, but without the client menu.',
+    'Die Banana-Client-Mod läuft nur in Fabric-Profilen mit Minecraft 1.20.1, 1.21.11 oder 26.4. In diesem Profil startet Minecraft ohne Client-Menü.': 'The Banana Client mod only runs in Fabric profiles with Minecraft 1.20.1, 1.21.11 or 26.4. This profile starts without the client menu.',
     'Passendes Profil erstellen': 'Create matching profile', 'Zuletzt gespielt': 'Last played', 'Arbeitsspeicher': 'Memory', 'Verbindet mit': 'Connects to',
     'Neu': 'New', 'Profil verwalten': 'Manage profile', 'Mods und Pakete': 'Mods and packs', 'Inhalte dieses Profils ansehen': 'View this profile\'s content',
     'Neue Inhalte finden': 'Find new content', 'Modrinth und CurseForge durchsuchen': 'Search Modrinth and CurseForge',
@@ -122,18 +138,18 @@
     '4 GB reichen für die meisten Profile. Große Modpacks brauchen 6–8 GB.': '4 GB is enough for most profiles. Large modpacks need 6–8 GB.',
     'Direkt mit Server verbinden (optional)': 'Join a server directly (optional)', 'Fenstergröße (optional)': 'Window size (optional)', 'Breite': 'Width', 'Höhe': 'Height',
     'Zusätzliche Java-Argumente (optional)': 'Extra Java arguments (optional)', 'play.beispiel.de': 'play.example.com', '-Dbeispiel=wert': '-Dexample=value',
-    'Die Banane-Client-Mod wird in dieses Profil bei jedem Start automatisch eingebunden.': 'The Banane Client mod is added to this profile automatically on every start.',
-    'Die Banane-Client-Mod ist für Fabric mit Minecraft 1.20.1, 1.21.11 und 26.4 gebaut und läuft in diesem Profil nicht. Stell oben Loader und Version um, damit sie automatisch eingebunden wird.': 'The Banane Client mod is built for Fabric with Minecraft 1.20.1, 1.21.11 and 26.4 and does not run in this profile. Change the loader and version above to have it added automatically.',
+    'Die Banana-Client-Mod wird in dieses Profil bei jedem Start automatisch eingebunden.': 'The Banana Client mod is added to this profile automatically on every start.',
+    'Die Banana-Client-Mod ist für Fabric mit Minecraft 1.20.1, 1.21.11 und 26.4 gebaut und läuft in diesem Profil nicht. Stell oben Loader und Version um, damit sie automatisch eingebunden wird.': 'The Banana Client mod is built for Fabric with Minecraft 1.20.1, 1.21.11 and 26.4 and does not run in this profile. Change the loader and version above to have it added automatically.',
     'Profil löschen': 'Delete profile', 'Änderungen speichern': 'Save changes', 'Profil gespeichert': 'Profile saved', 'Profil gelöscht': 'Profile deleted',
     'Version wechseln?': 'Change version?', 'Wechseln': 'Change', 'Das Profil verschwindet aus dem Launcher.': 'The profile is removed from the launcher.',
     'Auch alle Dateien löschen': 'Also delete all files', 'Mods, Einstellungen und Welten dieses Profils werden endgültig entfernt.': 'Mods, settings and worlds of this profile are permanently deleted.',
     'Die Datei wird aus dem Profil gelöscht.': 'The file is deleted from the profile.',
     // Neues Profil
-    'Wähle Version und Loader. Für Banane Client: Fabric mit Minecraft 1.20.1, 1.21.11 oder 26.4.': 'Choose a version and loader. For Banane Client: Fabric with Minecraft 1.20.1, 1.21.11 or 26.4.',
+    'Wähle Version und Loader. Für Banana Client: Fabric mit Minecraft 1.20.1, 1.21.11 oder 26.4.': 'Choose a version and loader. For Banana Client: Fabric with Minecraft 1.20.1, 1.21.11 or 26.4.',
     'z. B. PvP': 'e.g. PvP', 'Lade …': 'Loading …', 'Empfohlene Mods installieren': 'Install recommended mods',
     'Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling und Mod Menu für mehr FPS.': 'Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling and Mod Menu for more FPS.',
-    'Die Banane-Client-Mod wird bei diesem Profil automatisch eingebunden.': 'The Banane Client mod is added to this profile automatically.',
-    'Die Banane-Client-Mod läuft nur mit Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4. Mit dieser Auswahl startet das Profil ohne sie.': 'The Banane Client mod only runs with Fabric and Minecraft 1.20.1, 1.21.11 or 26.4. With this choice the profile starts without it.',
+    'Die Banana-Client-Mod wird bei diesem Profil automatisch eingebunden.': 'The Banana Client mod is added to this profile automatically.',
+    'Die Banana-Client-Mod läuft nur mit Fabric und Minecraft 1.20.1, 1.21.11 oder 26.4. Mit dieser Auswahl startet das Profil ohne sie.': 'The Banana Client mod only runs with Fabric and Minecraft 1.20.1, 1.21.11 or 26.4. With this choice the profile starts without it.',
     'Wird erstellt': 'Creating', 'Empfohlene Mods werden von Modrinth geladen …': 'Downloading recommended mods from Modrinth …',
     'Versionsliste nicht erreichbar. Bist du online?': 'Could not load the version list. Are you online?',
     // Entdecken
@@ -157,7 +173,7 @@
     'Anmeldung abgebrochen': 'Sign-in cancelled',
     // Einstellungen
     'Änderungen werden sofort gespeichert.': 'Changes are saved immediately.', 'Gespeichert': 'Saved',
-    'Sprache': 'Language', 'Sprache des Launchers und des Banane-Client-Menüs im Spiel.': 'Language of the launcher and the Banane Client menu in game.',
+    'Sprache': 'Language', 'Sprache des Launchers und des Banana-Client-Menüs im Spiel.': 'Language of the launcher and the Banana Client menu in game.',
     'Minecraft-Sprache anpassen': 'Match Minecraft language', 'Stellt beim Start auch die Sprache von Minecraft selbst um.': 'Also switches the language of Minecraft itself when starting.',
     'Anmeldung und Dienste': 'Sign-in and services', 'Azure-App-ID (Client-ID)': 'Azure app ID (client ID)',
     'Nötig für die Microsoft-Anmeldung. Die App muss von Mojang für Minecraft freigeschaltet sein (siehe ANLEITUNG).': 'Required for Microsoft sign-in. The app must be approved by Mojang for Minecraft (see the guide).',
@@ -167,7 +183,7 @@
     'Log-Fenster beim Start öffnen': 'Open log window on start', 'Zeigt die Ausgabe von Minecraft live in einem eigenen Fenster.': 'Shows Minecraft\'s output live in its own window.',
     'Launcher beim Spielstart minimieren': 'Minimize launcher when the game starts', 'Der Launcher läuft im Hintergrund weiter.': 'The launcher keeps running in the background.',
     'Snapshots anzeigen': 'Show snapshots', 'Entwicklungsversionen in der Versionsauswahl zeigen.': 'Show development versions in the version list.',
-    'Banane Client und Java': 'Banane Client and Java', 'Banane-Client-Mod': 'Banane Client mod', 'Datei wählen': 'Choose file',
+    'Banana Client und Java': 'Banana Client and Java', 'Banana-Client-Mod': 'Banana Client mod', 'Datei wählen': 'Choose file',
     'Nicht gefunden. Wähle die gebaute bananeclient.jar aus.': 'Not found. Choose the built bananeclient.jar.',
     'Eigenes Java (optional)': 'Custom Java (optional)', 'Automatisch: Der Launcher lädt das passende Java von Mojang.': 'Automatic: the launcher downloads the right Java from Mojang.',
     'Datenordner': 'Data folder', 'Öffnen': 'Open',
@@ -230,6 +246,11 @@
     [/^vor (\d+) Std\.$/, (m, n) => `${n} h ago`],
     [/^vor (\d+) Tagen$/, (m, n) => `${n} days ago`],
     [/^Version (\S+)$/, (m, v) => `Version ${v}`],
+    [/^(\d+) Mods$/, (m, n) => `${n} mods`],
+    [/^(\d+) Ressourcenpakete$/, (m, n) => `${n} resource packs`],
+    [/^(\d+) Shader$/, (m, n) => `${n} shaders`],
+    [/^Profil "(.+)" übernommen$/, (m, a) => `Profile "${a}" imported`],
+    [/^Lunar Fabric (\S+)$/, (m, v) => `Lunar Fabric ${v}`],
     [/^Seite (\S+) von (\S+)$/, (m, a, b) => `Page ${a} of ${b}`],
     [/^von (.+)$/, (m, a) => `by ${tr(a)}`],
     [/^(.+) hinzufügen$/, (m, a) => `Add ${tr(a).toLowerCase()}`],
@@ -269,8 +290,8 @@
     [/^([\d.,]+) Zeilen$/, (m, n) => `${n} lines`],
     [/^Logs – (.+)$/, (m, a) => `Logs – ${a}`],
     [/^Minecraft ist mit Code (.+) abgestürzt\. Details im Log-Fenster\.$/, (m, c) => `Minecraft crashed with code ${c}. See the log window for details.`],
-    [/^Banane-Client-Mod konnte nicht eingebunden werden: (.+)$/, (m, a) => `Could not add the Banane Client mod: ${tr(a)}`],
-    [/^Banane-Client-Mod für Minecraft (\S+) nicht gefunden: (.+)$/, (m, v) => `Banane Client mod for Minecraft ${v} not found: put the built file into the launcher's "resources" folder.`],
+    [/^Banana-Client-Mod konnte nicht eingebunden werden: (.+)$/, (m, a) => `Could not add the Banana Client mod: ${tr(a)}`],
+    [/^Banana-Client-Mod für Minecraft (\S+) nicht gefunden: (.+)$/, (m, v) => `Banana Client mod for Minecraft ${v} not found: put the built file into the launcher's "resources" folder.`],
     [/^VulkanMod konnte nicht eingerichtet werden: (.+)$/, (m, a) => `Could not set up VulkanMod: ${tr(a)}`],
     [/^VulkanMod gibt es für Minecraft (\S+) noch nicht\. Vulkan wurde ausgeschaltet\.$/, (m, v) => `VulkanMod is not available for Minecraft ${v} yet. Vulkan was turned off.`],
     [/^Minecraft (\S+) rendert schon von sich aus mit Vulkan\. VulkanMod ist hier nicht nötig\.$/, (m, v) => `Minecraft ${v} already renders with Vulkan by itself. VulkanMod is not needed here.`],

@@ -1,4 +1,4 @@
-/* Banane Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
+/* Banana Client – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. Siehe LICENSE.txt. */
 package bananeclient;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -28,7 +28,7 @@ public class BananeClient implements ClientModInitializer {
 	/** Minecraft-Version, in der die Mod gerade laeuft (fuer die Anzeige im Menue). */
 	public static final String MC_VERSION = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft")
 			.map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
-	public static final Logger LOG = LoggerFactory.getLogger("Banane Client");
+	public static final Logger LOG = LoggerFactory.getLogger("Banana Client");
 
 	public static KeyMapping guiKey, zoomKey, waypointAddKey, waypointListKey, freecamKey;
 
@@ -86,7 +86,7 @@ public class BananeClient implements ClientModInitializer {
 		HudRenderCallback.EVENT.register((g, tickDelta) -> HudRenderer.render(g));
 		ItemTooltipCallback.EVENT.register((stack, flag, lines) -> FoodInfoModule.addTooltip(stack, lines));
 
-		LOG.info("Banane Client loaded: {} modules (language: {})", ModuleManager.all().size(), Lang.english() ? "en" : "de");
+		LOG.info("Banana Client loaded: {} modules (language: {})", ModuleManager.all().size(), Lang.english() ? "en" : "de");
 	}
 
 	private static KeyMapping key(String id, int code, String category) {
