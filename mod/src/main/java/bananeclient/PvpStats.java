@@ -23,6 +23,10 @@ public final class PvpStats {
 	public static LivingEntity target;
 	public static long targetAt;
 	public static int hits, clicks;
+	/** Kills (Gegner stirbt bis 3 s nach deinem Treffer) und eigene Tode in dieser Sitzung. */
+	public static int kills, deaths;
+	private static LivingEntity killCounted;
+	private static boolean wasDead;
 	private static int prevHurt;
 	private static int prevPearls = -1;
 	public static long pearlReadyAt;
@@ -57,6 +61,13 @@ public final class PvpStats {
 			prevPearls = -1;
 			return;
 		}
+		if (target != null && target != killCounted && !target.isAlive() && System.currentTimeMillis() - targetAt < 3000) {
+			kills++;
+			killCounted = target;
+		}
+		boolean dead = p.isDeadOrDying();
+		if (dead && !wasDead) deaths++;
+		wasDead = dead;
 		if (p.hurtTime > prevHurt) combo = 0;
 		prevHurt = p.hurtTime;
 		if (System.currentTimeMillis() - lastComboHit > 2500) combo = 0;
@@ -82,6 +93,8 @@ public final class PvpStats {
 	public static void resetSession() {
 		hits = 0;
 		clicks = 0;
+		kills = 0;
+		deaths = 0;
 		bestCombo = 0;
 	}
 

@@ -183,6 +183,7 @@ GitHub Desktop auf *Commit to main* und *Push origin* und startest dann wieder "
 | **C** (halten) | Zoom |
 | **B** | Neuer Wegpunkt genau da, wo du stehst |
 | **N** | Wegpunkt-Liste: suchen, ein-/ausblenden, bearbeiten, löschen |
+| **Linke Alt-Taste** (halten) | Freelook: dich von allen Seiten anschauen (Modul *Freelook* muss an sein) |
 | **F4** | Freecam an/aus |
 | `/wp add <Name>`, `/wp del <Name>`, `/wp list`, `/wp clear` | Wegpunkte per Befehl |
 
@@ -282,6 +283,27 @@ verschiebbar. Herzen, Hunger, Rüstung und Level bleiben fest. Alle Einstellunge
 durchsichtig, sodass die Welt sichtbar bleibt. Per Rechtsklick stellst du die Transparenz (0–90 %) und das
 Abdunkeln ein. Ausgeschaltet ist das Menü wieder deckend.
 
+**Module nach dem Vorbild von Lunar Client** (alle im Menü an- und ausschaltbar):
+
+| Modul | Was es macht |
+|---|---|
+| *Freelook* | Taste halten (linke Alt), mit der Maus um dich herum schauen, du läufst weiter geradeaus. Halten oder Umschalten. |
+| *Toggle Sneak* | Schleich-Taste einmal drücken, Schleichen bleibt an. Nochmal drücken = aus. |
+| *Kamera-Effekte* | Kein Wackeln bei Schaden (No Hurt Cam), kein Kopfwippen, kein Sprint-Zoom, kein Übelkeit-Wabern, kein Dunkelheit-Pulsieren, kein Blitz-Flackern, Verzauberungs-Glanz einstellbar. |
+| *Wetter & Zeit* | Wetter (immer klar, Regen, Gewitter) und Tageszeit nur bei dir. Der Server merkt nichts. |
+| *Chunk-Grenzen* | Grenzen des aktuellen Chunks als Linien (wie F3 + G), Farbe und Raster einstellbar. |
+| *Lichtlevel-Anzeige* | Zahlen auf dem Boden: rot = Blocklicht 0, hier können Monster spawnen. Gut zum Ausleuchten. |
+| *TNT-Countdown* | Sekunden bis zur Explosion über gezündetem TNT. |
+| *Name verstecken* | Dein Name erscheint bei dir als „Ich“, „Du“ … (Tab-Liste, über dem Kopf). |
+| *Biom*, *Lichtlevel*, *Blockabstand*, *Ressourcenpakete* | Info-Anzeigen fürs HUD. |
+| *Stoppuhr* | Start/Stopp und Zurücksetzen in den Einstellungen des Moduls. |
+| *Aufgesammelt* | Zeigt kurz „+3 Erde“, wenn Items ins Inventar kommen. |
+| *Haltbarkeits-Warnung* | Warnt, wenn Rüstung oder Werkzeug fast kaputt ist. |
+| *Kills*, *Beste Combo* | PvP-Zähler für diese Sitzung. |
+
+**HUD bearbeiten** rastet jetzt ein: Kanten und Mitte springen an Bildschirmrand, Bildschirmmitte und an andere
+HUD-Elemente, sobald sie näher als 5 Pixel sind (gelbe Linie).
+
 **Design (selbst gestalten):** Im Modul *Design* (Kategorie HUD) stellst du ein:
 - *Theme*: Banane, Erdbeere, Minze, Nacht, Ozean, Lava oder *Eigene* (mit *Eigener Farbton* und *Eigener Hintergrund*).
   Das Theme färbt das ganze Menü; außerdem gibt es überall die Farbe „Theme“ zur Auswahl.
@@ -301,6 +323,17 @@ speichert und stellt den Stil auf „Selbst gemalt“. *Pixelgröße (gemalt)* m
 Alle Bewegungen dauern 180–260 ms und laufen linear oder mit der leichten Kurve `cubic-bezier(0.4, 0, 0.2, 1)`,
 ohne Nachfedern. Das Fenster schiebt sich von oben herein, das Einstellungsfenster von rechts. Schalter füllen
 sich von links nach rechts mit Bananengelb, die Modulkarten erscheinen nacheinander im 30-ms-Takt.
+
+**Schnellstart** (*Einstellungen → Schnellstart*, Standard: an): Damit startet Minecraft auch mit vielen Mods schneller.
+- Bibliotheken und Assets (tausende Dateien) werden nur beim ersten Mal per Prüfsumme kontrolliert. Danach reicht
+  ein Blick auf Größe und Änderungszeit. Ändert sich eine Datei, wird sie wieder ganz geprüft.
+- Java bekommt gleich den ganzen Arbeitsspeicher (kein ständiges Vergrößern beim Laden) und legt ab Java 19
+  (Minecraft 1.21 und neuer) ein Klassen-Archiv an. Der allererste Start ist normal, ab dem zweiten geht es schneller.
+- In Fabric-Profile kommen einmalig **ModernFix** (lädt Modelle und Texturen erst, wenn sie gebraucht werden) und
+  **FerriteCore** (weniger Arbeitsspeicher). Sind sie schon da (z. B. im Modpack), passiert nichts. Löschst du sie,
+  kommen sie nicht wieder.
+- Im Log steht nach dem Start: „Minecraft war nach … Sekunden bereit“.
+Tipp für 60+ Mods: im Profil 6–8 GB Arbeitsspeicher einstellen und das Spiel auf einer SSD installieren.
 
 **Gleiche Einstellungen in allen Profilen:** Was du im Spiel einstellst (Grafik, Ton, Tasten, Banana-Client-Module,
 HUD-Positionen, Wegpunkte), speichert der Launcher beim Beenden von Minecraft für alle Profile. Beim nächsten Start

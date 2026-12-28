@@ -17,7 +17,11 @@ const CF_FABRIC: u32 = 4;
 const MRPACK_HOSTS: [&str; 4] = ["cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com"];
 pub const FABRIC_API: &str = "P7dR8mSH";
 pub const VULKANMOD: &str = "JYQhtZtO";
-const RECOMMENDED: [&str; 7] = ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "modmenu"];
+const RECOMMENDED: [&str; 8] = ["fabric-api", "sodium", "lithium", "ferrite-core", "modernfix", "immediatelyfast", "entityculling", "modmenu"];
+/// Schnellstart-Mods: ModernFix (lädt Modelle und Ressourcen erst bei Bedarf, deutlich schnellerer Start)
+/// und FerriteCore (weniger Arbeitsspeicher). Beide laufen mit fast allen anderen Mods zusammen.
+/// (Modrinth-Slug, Modrinth-ID, Anfang des Dateinamens)
+const FAST_START_MODS: [(&str, &str, &str); 2] = [("modernfix", "nmDcB62a", "modernfix"), ("ferrite-core", "uXXizFIs", "ferritecore")];
 /// Mods, die mit VulkanMod nicht laufen (eigener OpenGL-Renderer).
 const VULKAN_CONFLICTS: [&str; 3] = ["sodium", "iris", "immediatelyfast"];
 const VULKAN_CONFLICT_IDS: [&str; 3] = ["AANobbMI", "YL57xq9U", "5ZwdcRci"];
@@ -797,6 +801,42 @@ pub async fn ensure_client_mod(p: &Profile, jar: Option<PathBuf>, progress: &Pro
         modrinth_install(FABRIC_API, "mod", &p.id, progress).await?;
     }
     Ok(None)
+}
+
+/// Schnellstart: fehlende Schnellstart-Mods in Fabric-Profile legen. Mods, die schon da sind
+/// (auch aus einem Modpack), werden nicht doppelt geladen. Rückgabe: Namen der neu geladenen Mods.
+pub async fn ensure_fast_mods(p: &Profile, progress: &Progress) -> Res<Vec<String>> {
+    if p.loader != "fabric" || p.vulkan {
+        return Ok(Vec::new());
+    }
+    let mods = folder(p, "mod")?;
+    let files: Vec<String> = std::fs::read_dir(&mods)
+        .map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().to_lowercase()).collect())
+        .unwrap_or_default();
+    let known = installed_projects(p);
+    // Jede Mod nur einmal pro Profil und Minecraft-Version versuchen: Wer sie löscht, bekommt sie nicht
+    // ungefragt zurück, und fehlt sie für eine Version, kostet das nicht bei jedem Start Zeit.
+    let tried_file = paths::cache(&["fast-start-mods.json"]);
+    let mut tried: Map<String, Value> = store::read_json::<Value>(&tried_file).and_then(|v| v.as_object().cloned()).unwrap_or_default();
+    let mut added = Vec::new();
+    for (slug, id, file) in FAST_START_MODS {
+        let key = format!("{}:{}:{slug}", p.id, p.mc_version);
+        if tried.contains_key(&key) {
+            continue;
+        }
+        let present = files.iter().any(|f| f.starts_with(file) && (f.ends_with(".jar") || f.ends_with(".jar.disabled")))
+            || known.contains(&format!("modrinth:{id}"));
+        if !present {
+            progress("Schnellstart wird eingerichtet", 0, 1);
+            // Gibt es die Mod für diese Version nicht, einfach weitermachen
+            if modrinth_install(slug, "mod", &p.id, progress).await.is_ok() {
+                added.push(slug.to_string());
+            }
+        }
+        tried.insert(key, json!(true));
+    }
+    let _ = store::write_json(&tried_file, &Value::Object(tried));
+    Ok(added)
 }
 
 /// Adresse des Badge-Servers für die Mod (config/bananeclient-server.txt). Leer = Badges aus.

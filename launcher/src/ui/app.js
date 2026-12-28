@@ -1049,6 +1049,7 @@ PAGES.settings = () => {
     <h2 style="margin:18px 0 0">Spiel</h2>
     <div class="set-row stack"><div class="field"><span class="label">Arbeitsspeicher für neue Profile</span>
       <div class="mem"><input type="range" min="1024" max="16384" step="512" value="${s.memoryMb}" data-setting="memoryMb" data-input="mem-out"><output>${(s.memoryMb / 1024).toFixed(1)} GB</output></div></div></div>
+    ${switchRow('fastStart', 'Schnellstart', 'Startet Minecraft schneller, auch mit vielen Mods: Dateien werden nicht bei jedem Start neu geprüft, Java lädt gespeicherte Klassen, und ModernFix und FerriteCore kommen einmalig in Fabric-Profile. Im Log steht danach, wie viele Sekunden der Start gedauert hat.', s.fastStart !== false)}
     ${switchRow('shareGameSettings', 'Spiel-Einstellungen in allen Profilen gleich', 'Was du im Spiel einstellst (Grafik, Ton, Tasten, Banana-Client-Module, HUD, Wegpunkte), gilt nach dem Beenden auch in allen anderen Profilen. Ressourcenpakete bleiben je Profil.', s.shareGameSettings !== false)}
     ${switchRow('openLogsOnLaunch', 'Log-Fenster beim Start öffnen', 'Zeigt die Ausgabe von Minecraft live in einem eigenen Fenster.', s.openLogsOnLaunch)}
     ${switchRow('minimizeOnLaunch', 'Launcher beim Spielstart minimieren', 'Der Launcher läuft im Hintergrund weiter.', s.minimizeOnLaunch)}

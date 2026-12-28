@@ -58,7 +58,7 @@ fn default_settings() -> Map<String, Value> {
     json!({
         "azureClientId": "", "curseforgeApiKey": "", "badgeServer": "", "badgeKey": "", "memoryMb": 4096, "openLogsOnLaunch": true,
         "minimizeOnLaunch": false, "clientJarPath": "", "javaPath": "", "showSnapshots": false,
-        "selectedProfile": null, "language": null, "gameLanguage": true, "shareGameSettings": true, "theme": "banane",
+        "selectedProfile": null, "language": null, "gameLanguage": true, "shareGameSettings": true, "theme": "banane", "fastStart": true,
     })
     .as_object()
     .cloned()
@@ -202,6 +202,13 @@ async fn sync_profile(profile_id: &str, progress: &Progress) {
     let _ = content::write_badge_server(&p, badges::clean_server(&setting_str("badgeServer")).as_deref().unwrap_or(""));
     if let Err(e) = content::sync_extra_mods(&p, &extra_mods_for(&p.mc_version)) {
         toast("warn", format!("Zusatz-Mods konnten nicht eingebunden werden: {}", e.message));
+    }
+    if get_settings()["fastStart"].as_bool().unwrap_or(true) {
+        if let Ok(added) = content::ensure_fast_mods(&p, progress).await {
+            if !added.is_empty() {
+                toast("ok", format!("Schnellstart: {} hinzugefügt", added.join(", ")));
+            }
+        }
     }
     match content::sync_vulkan(&p, progress).await {
         Ok(Some(w)) => toast("warn", w),
@@ -467,6 +474,7 @@ async fn start_game_inner(profile_id: &str, progress: Progress) -> Res<Value> {
             }
         }),
         java_override: s["javaPath"].as_str().map(String::from),
+        fast_start: s["fastStart"].as_bool().unwrap_or(true),
     };
     match launch::launch(profile_id, launch_auth, hooks).await {
         Ok(kill) => {

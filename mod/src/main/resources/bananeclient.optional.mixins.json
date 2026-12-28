@@ -9,7 +9,8 @@
 		"FireLowerMixin",
 		"ItemTooltipMixin",
 		"PlayerNameBadgeMixin",
-		"TabListBadgeMixin"
+		"TabListBadgeMixin",
+		"ClientWeatherTimeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

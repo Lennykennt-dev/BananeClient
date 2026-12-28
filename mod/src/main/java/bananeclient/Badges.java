@@ -17,6 +17,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import bananeclient.modules.BadgeModule;
+import bananeclient.modules.NickHiderModule;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -136,6 +137,7 @@ public final class Badges {
 
 	/** Setzt das Badge vor einen Namen (fuer Namensschild oder Tab-Liste). */
 	public static Component decorate(UUID id, Component name, boolean tabList) {
+		name = NickHiderModule.apply(id, name);
 		if (name == null || !(tabList ? BadgeModule.inTab() : BadgeModule.overHead())) return name;
 		String r = role(id);
 		if (r == null) return name;

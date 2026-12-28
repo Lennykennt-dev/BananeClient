@@ -57,6 +57,9 @@ pub struct Ctx<'a> {
     pub game_assets: &'a Path,
     pub env: Env,
     pub library_dir: PathBuf,
+    /// Schnellstart: großer Startspeicher und (ab Java 19) gespeicherte Klassen für schnelleren Start.
+    pub fast: bool,
+    pub cds_archive: Option<PathBuf>,
 }
 
 fn p2s(p: &Path) -> String {
@@ -113,9 +116,21 @@ pub fn build_arguments(c: &Ctx) -> Vec<String> {
     .cloned()
     .unwrap_or_default();
 
-    let mut jvm = vec![format!("-Xmx{}M", p.memory_mb), format!("-Xms{}M", p.memory_mb.min(1024))];
+    // Schnellstart: Startspeicher = Höchstspeicher, dann muss Java beim Laden vieler Mods nicht ständig vergrößern
+    let xms = if c.fast { p.memory_mb } else { p.memory_mb.min(1024) };
+    let mut jvm = vec![format!("-Xmx{}M", p.memory_mb), format!("-Xms{xms}M")];
     for x in ["-XX:+UseG1GC", "-XX:+UnlockExperimentalVMOptions", "-XX:G1NewSizePercent=20", "-XX:G1ReservePercent=20", "-XX:MaxGCPauseMillis=50", "-XX:G1HeapRegionSize=32M"] {
         jvm.push(x.into());
+    }
+    if c.fast {
+        for x in ["-XX:+ParallelRefProcEnabled", "-XX:+DisableExplicitGC", "-XX:+PerfDisableSharedMem"] {
+            jvm.push(x.into());
+        }
+        // Klassen-Archiv (Class Data Sharing): erster Start legt es an, danach lädt Java schneller
+        if let Some(a) = &c.cds_archive {
+            jvm.push("-XX:+AutoCreateSharedArchive".into());
+            jvm.push(format!("-XX:SharedArchiveFile={}", p2s(a)));
+        }
     }
     jvm.extend(split_args(&p.java_args));
     let modern = v["arguments"].is_object();
@@ -170,6 +185,7 @@ pub struct Hooks {
     pub log: std::sync::Arc<dyn Fn(String, &'static str) + Send + Sync>,
     pub exit: Box<dyn FnOnce(Option<i32>) + Send>,
     pub java_override: Option<String>,
+    pub fast_start: bool,
 }
 
 /// Installiert und startet ein Profil. Gibt einen Sender zurück, mit dem das Spiel beendet werden kann.
@@ -191,6 +207,7 @@ pub async fn launch(profile_id: &str, auth: LaunchAuth, hooks: Hooks) -> Res<one
 
     let inst = install::install_version(&version, &game_dir, progress.clone()).await?;
 
+    let custom_java = hooks.java_override.as_deref().is_some_and(|x| !x.is_empty());
     let java_path = match hooks.java_override.filter(|x| !x.is_empty()) {
         Some(j) => {
             let pb = PathBuf::from(&j);
@@ -212,6 +229,13 @@ pub async fn launch(profile_id: &str, auth: LaunchAuth, hooks: Hooks) -> Res<one
 
     let mut classpath = inst.libraries.clone();
     classpath.push(inst.client_jar.clone());
+    // Klassen-Archiv nur mit Mojangs eigenem Java ab Version 19 (dort gibt es AutoCreateSharedArchive)
+    let java_major = version["javaVersion"]["majorVersion"].as_u64().unwrap_or(0);
+    let cds_archive = (hooks.fast_start && !custom_java && java_major >= 19).then(|| {
+        let dir = paths::cache(&["cds"]);
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join(format!("{}.jsa", vid.replace(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-', "_")))
+    });
     let args = build_arguments(&Ctx {
         version: &version,
         profile: &profile,
@@ -223,6 +247,8 @@ pub async fn launch(profile_id: &str, auth: LaunchAuth, hooks: Hooks) -> Res<one
         game_assets: &inst.assets.game_assets,
         env: platform::env(),
         library_dir: paths::libraries(&[]),
+        fast: hooks.fast_start,
+        cds_archive,
     });
 
     progress("Minecraft startet", 1, 1);
@@ -256,6 +282,17 @@ pub async fn launch(profile_id: &str, auth: LaunchAuth, hooks: Hooks) -> Res<one
     profiles::touch(&profile.id);
 
     let token = auth.access_token.clone();
+    // Startzeit messen: sobald Minecraft fertig geladen hat, steht im Log, wie lange es gedauert hat
+    let started = std::time::Instant::now();
+    let shown_ready = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let inner = log.clone();
+    let log: std::sync::Arc<dyn Fn(String, &'static str) + Send + Sync> = std::sync::Arc::new(move |line: String, stream: &'static str| {
+        let ready = line.contains("Sound engine started") || line.contains("OpenAL initialized");
+        inner(line, stream);
+        if ready && !shown_ready.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            inner(format!("[Launcher] Minecraft war nach {:.1} Sekunden bereit", started.elapsed().as_secs_f32()), "launcher");
+        }
+    });
     let mut readers = Vec::new();
     if let Some(out) = child.stdout.take() {
         readers.push(tokio::spawn(pipe(out, "stdout", log.clone(), token.clone())));

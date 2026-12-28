@@ -26,6 +26,8 @@ public final class WaypointRenderer {
 	private static int sw, sh;
 
 	public static void render(GuiGraphics g) {
+		// Chunk-Grenzen, TNT-Countdown und Lichtlevel (eigene Module, gleiche Umrechnung)
+		WorldOverlays.render(g);
 		WaypointMarkerModule m = WaypointMarkerModule.get();
 		Minecraft mc = Minecraft.getInstance();
 		if (m == null || !m.isEnabled() || mc.player == null || mc.level == null) return;
@@ -152,7 +154,7 @@ public final class WaypointRenderer {
 	}
 
 	/** Eine Kante: Teile hinter der Kamera werden abgeschnitten statt riesig auf den Bildschirm gerechnet. */
-	private static void edge(GuiGraphics g, double x0, double y0, double z0, double x1, double y1, double z1, int color) {
+	static void edge(GuiGraphics g, double x0, double y0, double z0, double x1, double y1, double z1, int color) {
 		double d0 = depth(x0, y0, z0), d1 = depth(x1, y1, z1);
 		if (d0 < NEAR && d1 < NEAR) return;
 		if (d0 < NEAR) {

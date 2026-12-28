@@ -143,7 +143,7 @@ fn startargumente() {
     let args = build_arguments(&Ctx {
         version: &m, profile: &profile, auth: &a, game_dir: Path::new("C:\\spiel"), natives_dir: Path::new("C:\\natives"),
         classpath: vec!["a.jar".into(), "b.jar".into()], assets_root: Path::new("C:\\assets"), game_assets: Path::new("C:\\assets"),
-        env: env("windows", "x64"), library_dir: "C:\\libs".into(),
+        env: env("windows", "x64"), library_dir: "C:\\libs".into(), fast: false, cds_archive: None,
     });
     let has = |x: &str| args.iter().any(|a| a == x);
     assert!(has("-Xmx4096M"));
@@ -169,7 +169,7 @@ fn alte_versionen() {
     let a = accounts::LaunchAuth { uuid: "u".into(), name: "Alex".into(), access_token: "t".into(), xuid: String::new() };
     let args = build_arguments(&Ctx {
         version: &old, profile: &profile, auth: &a, game_dir: Path::new("/g"), natives_dir: Path::new("/n"), classpath: vec!["x.jar".into()],
-        assets_root: Path::new("/a"), game_assets: Path::new("/a"), env: env("linux", "x64"), library_dir: "/l".into(),
+        assets_root: Path::new("/a"), game_assets: Path::new("/a"), env: env("linux", "x64"), library_dir: "/l".into(), fast: false, cds_archive: None,
     });
     let idx = |x: &str| args.iter().position(|a| a == x).unwrap();
     assert!(args.iter().any(|a| a == "-Djava.library.path=/n"));
@@ -604,4 +604,51 @@ fn modpack_version_mit_banana_client() {
     ];
     assert_eq!(content::pick_curseforge_pack_file(&cf).unwrap()["id"], 3);
     assert_eq!(content::pick_curseforge_pack_file(&cf[..2]).unwrap()["id"], 1);
+}
+
+#[test]
+fn schnellstart_argumente() {
+    let m = versions::merge(&fabric(), &vanilla());
+    let profile = profiles::Profile { memory_mb: 6144, ..Default::default() };
+    let a = test_auth();
+    let ctx = |fast: bool, cds: Option<std::path::PathBuf>| {
+        build_arguments(&Ctx {
+            version: &m, profile: &profile, auth: &a, game_dir: Path::new("/g"), natives_dir: Path::new("/n"), classpath: vec!["x.jar".into()],
+            assets_root: Path::new("/a"), game_assets: Path::new("/a"), env: env("linux", "x64"), library_dir: "/l".into(), fast, cds_archive: cds,
+        })
+    };
+    let slow = ctx(false, None);
+    assert!(slow.iter().any(|x| x == "-Xms1024M"));
+    assert!(!slow.iter().any(|x| x.contains("SharedArchive")));
+    let fast = ctx(true, Some("/cache/cds/1.21.11.jsa".into()));
+    assert!(fast.iter().any(|x| x == "-Xms6144M"), "Startspeicher = Höchstspeicher");
+    assert!(fast.iter().any(|x| x == "-XX:+AutoCreateSharedArchive"));
+    assert!(fast.iter().any(|x| x == "-XX:SharedArchiveFile=/cache/cds/1.21.11.jsa"));
+    let main = fast.iter().position(|x| x == "net.fabricmc.loader.impl.launch.knot.KnotClient").unwrap();
+    assert!(fast.iter().position(|x| x == "-XX:+AutoCreateSharedArchive").unwrap() < main, "JVM-Optionen vor der Hauptklasse");
+    // Ohne Archiv (z. B. Java 17 für 1.20.1): kein CDS-Schalter
+    assert!(!ctx(true, None).iter().any(|x| x.contains("SharedArchive")));
+}
+
+#[test]
+fn gepruefte_dateien_merken() {
+    let dir = std::env::temp_dir().join(format!("bc-verify-{}", rand::random::<u32>()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("lib.jar");
+    std::fs::write(&f, b"hallo").unwrap();
+    let sha = "fd4a1b8e5f1e1a3f8b5d38c0b4d81b0e6e6e3c7c"; // absichtlich falsch: darf nie als gueltig gelten
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    assert!(!rt.block_on(crate::http::is_valid(&f, Some(sha), Some(5))));
+    let real = rt.block_on(crate::http::sha1_file(&f)).unwrap();
+    assert!(rt.block_on(crate::http::is_valid(&f, Some(&real), Some(5))));
+    let meta = std::fs::metadata(&f).unwrap();
+    assert!(crate::http::verified::is_known(&f, &meta, &real), "nach der Prüfung gemerkt");
+    assert!(!crate::http::verified::is_known(&f, &meta, sha), "andere Prüfsumme zählt nicht");
+    // Datei geändert (andere Größe) -> wieder richtig prüfen
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(&f, b"hallo welt").unwrap();
+    let meta2 = std::fs::metadata(&f).unwrap();
+    assert!(!crate::http::verified::is_known(&f, &meta2, &real));
+    assert!(!rt.block_on(crate::http::is_valid(&f, Some(&real), Some(10))));
+    let _ = std::fs::remove_dir_all(&dir);
 }

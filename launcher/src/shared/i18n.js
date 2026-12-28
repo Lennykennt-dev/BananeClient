@@ -33,6 +33,9 @@
     "Noch kein Badge-Server eingetragen. Richte den Cloudflare-Worker ein (ANLEITUNG, Abschnitt Badges) und trag seine Adresse in den Einstellungen ein. Für die Variable OWNER_UUID brauchst du diese UUID:": "No badge server set yet. Set up the Cloudflare Worker (guide, section Badges) and enter its address in the settings. For the OWNER_UUID variable you need this UUID:",
     "Deine UUID für OWNER_UUID:": "Your UUID for OWNER_UUID:",
     "Owner-Schlüssel": "Owner key",
+    "Schnellstart": "Fast start",
+    "Schnellstart wird eingerichtet": "Setting up fast start",
+    "Startet Minecraft schneller, auch mit vielen Mods: Dateien werden nicht bei jedem Start neu geprüft, Java lädt gespeicherte Klassen, und ModernFix und FerriteCore kommen einmalig in Fabric-Profile. Im Log steht danach, wie viele Sekunden der Start gedauert hat.": "Starts Minecraft faster, even with many mods: files are not re-checked on every start, Java loads saved classes, and ModernFix and FerriteCore are added once to Fabric profiles. The log then shows how many seconds the start took.",
     "Aussehen": "Appearance",
     "Theme": "Theme",
     "Farben des Launchers. Im Spiel stellst du die Farben im Modul „Design“ ein.": "Colors of the launcher. In game you set the colors in the “Design” module.",
@@ -373,6 +376,8 @@
     [/^\[Launcher\] Starte (.+) \(Minecraft (.+)\)$/, (m, a, b) => `[Launcher] Starting ${a} (Minecraft ${b})`],
     [/^\[Launcher\] Befehl: (.*)$/s, (m, a) => `[Launcher] Command: ${a}`],
     [/^\[Launcher\] Minecraft wurde beendet \(Code (.+)\)$/, (m, a) => `[Launcher] Minecraft exited (code ${a})`],
+    [/^\[Launcher\] Minecraft war nach ([\d.]+) Sekunden bereit$/, (m, a) => `[Launcher] Minecraft was ready after ${a} seconds`],
+    [/^Schnellstart: (.+) hinzugefügt$/, (m, a) => `Fast start: added ${a}`],
     [/^\[Launcher\] Fehler: (.+)$/, (m, a) => `[Launcher] Error: ${tr(a)}`],
     [/^\[Launcher\] Start fehlgeschlagen: (.+)$/, (m, a) => `[Launcher] Start failed: ${a}`],
   ];

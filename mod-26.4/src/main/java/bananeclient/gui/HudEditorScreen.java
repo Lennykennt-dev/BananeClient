@@ -22,6 +22,56 @@ import net.minecraft.network.chat.Component;
 public class HudEditorScreen extends Screen {
 	private final Screen parent;
 	private Movable dragging, selected, resizing;
+	/** Position ohne Einrasten (folgt genau der Maus) und aktuelle Einrast-Linien (-1 = keine). */
+	private double rawX, rawY;
+	private int snapX = -1, snapY = -1;
+	private static final int SNAP = 5;
+
+	/**
+	 * Einrasten wie bei Lunar: Kanten und Mitte rasten an Bildschirmrand, Bildschirmmitte und an anderen
+	 * HUD-Elementen ein, sobald sie naeher als 5 Pixel sind.
+	 */
+	private double[] snap(Movable self, double x, double y, int w, int h) {
+		snapX = -1;
+		snapY = -1;
+		java.util.List<Integer> xs = new java.util.ArrayList<>(java.util.List.of(0, this.width / 2, this.width));
+		java.util.List<Integer> ys = new java.util.ArrayList<>(java.util.List.of(0, this.height / 2, this.height));
+		for (Movable o : movables()) {
+			if (o == self) continue;
+			int[] r = o.rect(this.width, this.height);
+			xs.add(r[0]);
+			xs.add(r[0] + r[2]);
+			xs.add(r[0] + r[2] / 2);
+			ys.add(r[1]);
+			ys.add(r[1] + r[3]);
+			ys.add(r[1] + r[3] / 2);
+		}
+		double bestX = SNAP + 1, bestY = SNAP + 1, outX = x, outY = y;
+		int[] offX = {0, w / 2, w}, offY = {0, h / 2, h};
+		for (int line : xs) {
+			for (int off : offX) {
+				double d = Math.abs(x + off - line);
+				if (d < bestX) {
+					bestX = d;
+					outX = line - off;
+					snapX = line;
+				}
+			}
+		}
+		for (int line : ys) {
+			for (int off : offY) {
+				double d = Math.abs(y + off - line);
+				if (d < bestY) {
+					bestY = d;
+					outY = line - off;
+					snapY = line;
+				}
+			}
+		}
+		if (bestX > SNAP) snapX = -1;
+		if (bestY > SNAP) snapY = -1;
+		return new double[]{bestX <= SNAP ? outX : x, bestY <= SNAP ? outY : y};
+	}
 	private int resizeEdge;
 	private static final int GRIP = 4;
 	private SettingsPanel panel;
@@ -68,6 +118,9 @@ public class HudEditorScreen extends Screen {
 		if (dragging != null) {
 			g.fill(this.width / 2, 0, this.width / 2 + 1, this.height, 0x40FFFFFF);
 			g.fill(0, this.height / 2, this.width, this.height / 2 + 1, 0x40FFFFFF);
+			// Einrast-Linien (Bildschirmmitte, Raender, andere Elemente)
+			if (snapX >= 0) g.fill(snapX, 0, snapX + 1, this.height, Palette.ACCENT);
+			if (snapY >= 0) g.fill(0, snapY, this.width, snapY + 1, Palette.ACCENT);
 		}
 		Movable hovered = panel == null ? at(mx, my) : null;
 		for (Movable m : movables()) {
@@ -162,6 +215,11 @@ public class HudEditorScreen extends Screen {
 		Movable m = at(event.x(), event.y());
 		if (event.button() == 0) {
 			dragging = selected = m;
+			if (m != null) {
+				int[] r = m.rect(this.width, this.height);
+				rawX = r[0];
+				rawY = r[1];
+			}
 			return m != null;
 		}
 		if (event.button() == 1 && m != null) {
@@ -181,7 +239,11 @@ public class HudEditorScreen extends Screen {
 			return true;
 		}
 		if (dragging != null) {
-			dragging.drag(dragX, dragY, this.width, this.height);
+			rawX += dragX;
+			rawY += dragY;
+			int[] r = dragging.rect(this.width, this.height);
+			double[] t = snap(dragging, rawX, rawY, r[2], r[3]);
+			dragging.drag(t[0] - r[0], t[1] - r[1], this.width, this.height);
 			return true;
 		}
 		return super.mouseDragged(event, dragX, dragY);

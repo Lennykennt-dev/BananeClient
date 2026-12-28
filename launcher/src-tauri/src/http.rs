@@ -143,8 +143,81 @@ pub async fn is_valid(file: &Path, sha1: Option<&str>, size: Option<u64>) -> boo
         }
     }
     match sha1 {
-        Some(h) if !h.is_empty() => sha1_file(file).await.map(|g| g == h.to_lowercase()).unwrap_or(false),
+        Some(h) if !h.is_empty() => {
+            let want = h.to_lowercase();
+            // Schnellstart: schon geprüfte, unveränderte Dateien nicht bei jedem Start neu durchrechnen
+            if verified::is_known(file, &meta, &want) {
+                return true;
+            }
+            let ok = sha1_file(file).await.map(|g| g == want).unwrap_or(false);
+            if ok {
+                verified::remember(file, &meta, &want);
+            }
+            ok
+        }
         _ => meta.len() > 0,
+    }
+}
+
+/// Merkt sich geprüfte Dateien (Pfad, Größe, Änderungszeit, SHA-1). Ändert sich eine Datei, wird sie wieder geprüft.
+/// Spart bei jedem Start das Durchrechnen von tausenden Bibliotheken und Assets (mehrere Sekunden).
+pub mod verified {
+    use std::collections::HashMap;
+    use std::path::Path;
+    use std::sync::Mutex;
+
+    static CACHE: Mutex<Option<HashMap<String, (u64, u128, String)>>> = Mutex::new(None);
+    static DIRTY: Mutex<bool> = Mutex::new(false);
+
+    fn file() -> std::path::PathBuf {
+        crate::paths::cache(&["verified-files.json"])
+    }
+
+    fn mtime(meta: &std::fs::Metadata) -> u128 {
+        meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos()).unwrap_or(0)
+    }
+
+    fn with<T>(f: impl FnOnce(&mut HashMap<String, (u64, u128, String)>) -> T) -> T {
+        let mut guard = CACHE.lock().unwrap();
+        let map = guard.get_or_insert_with(|| {
+            crate::store::read_json::<HashMap<String, (u64, String, String)>>(&file())
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|(k, (len, t, h))| Some((k, (len, t.parse().ok()?, h))))
+                .collect()
+        });
+        f(map)
+    }
+
+    pub fn is_known(path: &Path, meta: &std::fs::Metadata, sha1: &str) -> bool {
+        let t = mtime(meta);
+        if t == 0 {
+            return false;
+        }
+        let key = path.to_string_lossy().into_owned();
+        with(|m| m.get(&key).is_some_and(|(len, mt, h)| *len == meta.len() && *mt == t && h == sha1))
+    }
+
+    pub fn remember(path: &Path, meta: &std::fs::Metadata, sha1: &str) {
+        let t = mtime(meta);
+        if t == 0 {
+            return;
+        }
+        let key = path.to_string_lossy().into_owned();
+        with(|m| m.insert(key, (meta.len(), t, sha1.to_string())));
+        *DIRTY.lock().unwrap() = true;
+    }
+
+    /// Nach einer Installation einmal speichern.
+    pub fn save() {
+        let mut dirty = DIRTY.lock().unwrap();
+        if !*dirty {
+            return;
+        }
+        let out: HashMap<String, (u64, String, String)> = with(|m| m.iter().map(|(k, (len, t, h))| (k.clone(), (*len, t.to_string(), h.clone()))).collect());
+        if crate::store::write_json(&file(), &out).is_ok() {
+            *dirty = false;
+        }
     }
 }
 

@@ -10,7 +10,8 @@
 		"GuiMixin",
 		"BossOverlayMixin",
 		"PlayerNameBadgeMixin",
-		"TabListBadgeMixin"
+		"TabListBadgeMixin",
+		"ClientWeatherTimeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

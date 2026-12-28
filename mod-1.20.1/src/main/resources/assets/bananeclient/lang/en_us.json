@@ -4,5 +4,6 @@
   "key.bananeclient.zoom": "Zoom (hold)",
   "key.bananeclient.wp_add": "New waypoint",
   "key.bananeclient.wp_list": "Waypoint list",
-  "key.bananeclient.freecam": "Toggle freecam"
+  "key.bananeclient.freecam": "Toggle freecam",
+  "key.bananeclient.freelook": "Freelook (hold)"
 }

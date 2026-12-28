@@ -32,7 +32,7 @@ public class BananeClient implements ClientModInitializer {
 			.map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
 	public static final Logger LOG = LoggerFactory.getLogger("Banana Client");
 
-	public static KeyMapping guiKey, zoomKey, waypointAddKey, waypointListKey, freecamKey;
+	public static KeyMapping guiKey, zoomKey, waypointAddKey, waypointListKey, freecamKey, freelookKey;
 
 	private static final VanillaMovable[] VANILLA = new VanillaMovable[VanillaMovable.Kind.values().length];
 	private static CrosshairModule crosshair;
@@ -55,6 +55,7 @@ public class BananeClient implements ClientModInitializer {
 		waypointAddKey = key("key.bananeclient.wp_add", InputConstants.KEY_B, category);
 		waypointListKey = key("key.bananeclient.wp_list", InputConstants.KEY_N, category);
 		freecamKey = key("key.bananeclient.freecam", InputConstants.KEY_F4, category);
+		freelookKey = key("key.bananeclient.freelook", InputConstants.KEY_LALT, category);
 
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> ModuleManager.start());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {

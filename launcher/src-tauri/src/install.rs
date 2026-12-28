@@ -249,5 +249,6 @@ pub async fn install_version(version: &Value, game_dir: &Path, progress: Progres
 
     let p = progress.clone();
     let assets = install_assets(version, game_dir, ASSET_BASE, move |d, t| p("Assets", d, t)).await?;
+    http::verified::save();
     Ok(Installed { client_jar, libraries: libs.classpath.iter().map(|l| l.path.clone()).collect(), natives: libs.natives, assets })
 }

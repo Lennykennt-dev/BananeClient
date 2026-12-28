@@ -17,6 +17,14 @@ import bananeclient.modules.FpsBoostModule;
 import bananeclient.modules.FreecamModule;
 import bananeclient.modules.FullbrightModule;
 import bananeclient.modules.DesignModule;
+import bananeclient.modules.CameraTweaksModule;
+import bananeclient.modules.ChunkBordersModule;
+import bananeclient.modules.FreelookModule;
+import bananeclient.modules.LightOverlayModule;
+import bananeclient.modules.NickHiderModule;
+import bananeclient.modules.TntTimerModule;
+import bananeclient.modules.ToggleSneakModule;
+import bananeclient.modules.WeatherTimeModule;
 import bananeclient.modules.MenuStyleModule;
 import bananeclient.modules.ArmorBarModule;
 import bananeclient.modules.DeathPointModule;
@@ -91,6 +99,7 @@ public final class Modules {
 		ModuleManager.add(new LowHealthModule());
 		ModuleManager.add(new HitSoundModule());
 		ModuleManager.add(new HitboxModule());
+		ExtraModules.registerPvp();
 		ModuleManager.add(new BadgeModule().defaultOn());
 	}
 
@@ -98,7 +107,7 @@ public final class Modules {
 		return text(Category.INFO, name, desc, label, supplier);
 	}
 
-	private static TextModule text(Category category, String name, String desc, String label, Supplier<String> supplier) {
+	static TextModule text(Category category, String name, String desc, String label, Supplier<String> supplier) {
 		double x = 0.005 + (slot / 10) * 0.16;
 		double y = 0.005 + (slot % 10) * 0.045;
 		slot++;
@@ -272,6 +281,8 @@ public final class Modules {
 				FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"));
 		text("Datum", "Heutiges Datum", "Datum", () -> java.time.LocalDate.now().format(DateTimeFormatter.ofPattern(Lang.english() ? "MM/dd/yyyy" : "dd.MM.yyyy")));
 
+		ExtraModules.registerInfo();
+
 		text("Effektliste", "Aktive Effekte mit Restzeit als Text", null, () -> {
 			List<String> out = new ArrayList<>();
 			for (MobEffectInstance e : mc.player.getActiveEffects()) {
@@ -298,6 +309,14 @@ public final class Modules {
 
 		// ---------- GAMEPLAY ----------
 		ModuleManager.add(new ToggleSprintModule());
+		ModuleManager.add(new ToggleSneakModule());
+		ModuleManager.add(new FreelookModule());
+		ModuleManager.add(new CameraTweaksModule());
+		ModuleManager.add(new WeatherTimeModule());
+		ModuleManager.add(new ChunkBordersModule());
+		ModuleManager.add(new LightOverlayModule());
+		ModuleManager.add(new TntTimerModule());
+		ModuleManager.add(new NickHiderModule());
 		ModuleManager.add(new DeathPointModule().defaultOn());
 		ModuleManager.add(new FullbrightModule());
 		ModuleManager.add(new FreecamModule());
