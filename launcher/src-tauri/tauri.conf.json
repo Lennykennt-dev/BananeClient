@@ -24,7 +24,7 @@
     "shortDescription": "Banana Client Launcher",
     "licenseFile": "../../LICENSE.txt",
     "windows": {
-      "nsis": { "installMode": "currentUser", "languages": ["German", "English"], "displayLanguageSelector": false }
+      "nsis": { "installMode": "currentUser", "languages": ["English"], "displayLanguageSelector": false }
     }
   }
 }

@@ -16,6 +16,7 @@ import bananeclient.hud.VanillaMovable;
 import bananeclient.modules.FpsBoostModule;
 import bananeclient.modules.FreecamModule;
 import bananeclient.modules.FullbrightModule;
+import bananeclient.modules.DesignModule;
 import bananeclient.modules.MenuStyleModule;
 import bananeclient.modules.ArmorBarModule;
 import bananeclient.modules.DeathPointModule;
@@ -117,6 +118,7 @@ public final class Modules {
 		ModuleManager.add(new ArmorBarModule().defaultOn());
 		ModuleManager.add(new CompassModule(0.31, 0.06));
 		ModuleManager.add(new CrosshairModule());
+		ModuleManager.add(new DesignModule());
 		ModuleManager.add(new MenuStyleModule());
 		ModuleManager.add(new VanillaMovable("Bossleiste", "Bossleiste verschieben, skalieren oder ausblenden", VanillaMovable.Kind.BOSSBAR));
 		ModuleManager.add(new VanillaMovable("Scoreboard", "Scoreboard verschieben, skalieren oder ausblenden", VanillaMovable.Kind.SCOREBOARD));

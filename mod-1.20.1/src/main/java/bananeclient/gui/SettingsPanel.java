@@ -74,8 +74,8 @@ public final class SettingsPanel {
 		// Fenster schiebt sich von rechts herein: harte Kanten, keine Skalierung
 		g.pose().pushPose();
 		g.pose().translate(Math.round((1f - open) * 32f), 0f, 0);
-		Ui.box(g, x, y, x + W, y + h, MenuStyleModule.surface(0xF52A1B0F));
-		Ui.outline(g, x, y, x + W, y + h, 0xFF5E4428);
+		Ui.box(g, x, y, x + W, y + h, MenuStyleModule.surface(Palette.PANEL));
+		Ui.outline(g, x, y, x + W, y + h, Palette.LINE);
 		Ui.box(g, x, y, x + W, y + 2, Palette.ACCENT);
 		g.drawString(font, Lang.t(module.name), x + 12, y + 10, Palette.ACCENT, false);
 		String cat = Lang.t(module.category.label);
@@ -115,10 +115,15 @@ public final class SettingsPanel {
 					String v = s.display();
 					g.drawString(font, v, r[0] + r[2] - 8 - font.width(v), ty, Palette.ACCENT, false);
 				}
+				case ACTION -> {
+					String txt = s.display() + " ›";
+					g.drawString(font, txt, r[0] + r[2] - 8 - font.width(txt), ty, Palette.ACCENT, false);
+				}
 				case CHOICE -> {
 					String v = s.display();
-					boolean isColor = s.name.toLowerCase().contains("farbe");
-					int color = isColor ? Palette.get(s.choice(), 0) : Palette.ACCENT;
+					int sw0 = Palette.swatch(s.options(), s.choice());
+					boolean isColor = sw0 != -1;
+					int color = isColor ? sw0 : Palette.ACCENT;
 					String txt = "‹ " + v + " ›";
 					int tx = r[0] + r[2] - 8 - font.width(txt);
 					g.drawString(font, txt, tx, ty, color, false);
@@ -152,6 +157,11 @@ public final class SettingsPanel {
 			Setting s = settings.get(i - 1);
 			switch (s.type) {
 				case BOOL -> s.toggle();
+				case ACTION -> {
+					Config.save();
+					s.run();
+					return Result.CONSUMED;
+				}
 				case CHOICE -> s.cycle(button == 1 ? -1 : 1);
 				case NUMBER -> {
 					int[] sl = slider(i);

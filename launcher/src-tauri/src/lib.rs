@@ -58,7 +58,7 @@ fn default_settings() -> Map<String, Value> {
     json!({
         "azureClientId": "", "curseforgeApiKey": "", "badgeServer": "", "badgeKey": "", "memoryMb": 4096, "openLogsOnLaunch": true,
         "minimizeOnLaunch": false, "clientJarPath": "", "javaPath": "", "showSnapshots": false,
-        "selectedProfile": null, "language": null, "gameLanguage": true, "shareGameSettings": true,
+        "selectedProfile": null, "language": null, "gameLanguage": true, "shareGameSettings": true, "theme": "banane",
     })
     .as_object()
     .cloned()
@@ -89,8 +89,8 @@ pub fn get_settings() -> Value {
     let mut s = stored_settings();
     let lang = s.get("language").and_then(Value::as_str).unwrap_or("");
     if lang != "de" && lang != "en" {
-        let sys = sys_locale::get_locale().unwrap_or_default().to_lowercase();
-        s.insert("language".into(), json!(if sys.starts_with("de") { "de" } else { "en" }));
+        // Banana Client startet immer auf Englisch; Deutsch lässt sich in den Einstellungen wählen
+        s.insert("language".into(), json!("en"));
     }
     let b = build_config();
     for (key, flag) in [("azureClientId", "azureFromBuild"), ("curseforgeApiKey", "curseforgeFromBuild"), ("badgeServer", "badgeFromBuild")] {
@@ -180,7 +180,7 @@ fn task_done(task_id: &str) {
 
 fn apply_profile_language(p: &profiles::Profile) {
     let s = get_settings();
-    let code = s["language"].as_str().unwrap_or("de");
+    let code = s["language"].as_str().unwrap_or("en");
     let mc = if code == "en" { "en_us" } else { "de_de" };
     let _ = content::write_language(p, code, mc, s["gameLanguage"].as_bool().unwrap_or(true));
 }

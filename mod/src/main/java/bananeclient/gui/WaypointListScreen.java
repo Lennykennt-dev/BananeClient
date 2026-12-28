@@ -110,7 +110,7 @@ public class WaypointListScreen extends Screen {
 			int bx = r[0] + 6, by = r[1] + (r[3] - 16) / 2;
 			Ui.box(g, bx, by, bx + 16, by + 16, w.visible ? w.argb() : Palette.withAlpha(w.argb(), 0x66));
 			String ini = w.death ? "✖" : w.initial();
-			g.drawString(this.font, ini, bx + (16 - this.font.width(ini)) / 2 + 1, by + 4, 0xFF2C1C0E, false);
+			g.drawString(this.font, ini, bx + (16 - this.font.width(ini)) / 2 + 1, by + 4, Palette.WINDOW, false);
 			int tx = bx + 24;
 			int nameColor = w.visible ? Palette.TEXT : Palette.MUTED;
 			String name = fit(w.name, r[2] - 150);
@@ -127,7 +127,7 @@ public class WaypointListScreen extends Screen {
 		if (max > 0) {
 			int barH = Math.max(18, a[3] * a[3] / (a[3] + max));
 			int barY = a[1] + Math.round((a[3] - barH) * (scroll / max));
-			Ui.box(g, a[0] + a[2] + 3, barY, a[0] + a[2] + 6, barY + barH, 0x80FFF6DC);
+			Ui.box(g, a[0] + a[2] + 3, barY, a[0] + a[2] + 6, barY + barH, Palette.withAlpha(Palette.TEXT, 0x80));
 		}
 		Ui.button(g, this.font, doneBtn(), Lang.t("Fertig"), Ui.in(doneBtn(), mx, my), false);
 		Ui.button(g, this.font, newBtn(), "+ " + Lang.t("Neuer Wegpunkt"), Ui.in(newBtn(), mx, my), true);

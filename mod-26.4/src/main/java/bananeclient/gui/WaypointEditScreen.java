@@ -166,7 +166,7 @@ public class WaypointEditScreen extends Screen {
 		// Vorschau der Markierung im Titel
 		Ui.box(g, px() + 10, py() + 9, px() + 26, py() + 25, Waypoints.COLORS[color]);
 		String ini = name == null || name.getValue().isBlank() ? "?" : name.getValue().trim().substring(0, 1).toUpperCase();
-		g.text(this.font, ini, px() + 10 + (16 - this.font.width(ini)) / 2 + 1, py() + 13, 0xFF2C1C0E, false);
+		g.text(this.font, ini, px() + 10 + (16 - this.font.width(ini)) / 2 + 1, py() + 13, Palette.WINDOW, false);
 		g.text(this.font, this.title.getString(), px() + 32, py() + 13, Palette.TEXT, false);
 		String dim = Waypoints.dimName(waypoint.dim);
 		g.text(this.font, dim, px() + pw() - 10 - this.font.width(dim), py() + 13, Palette.MUTED, false);
@@ -183,7 +183,7 @@ public class WaypointEditScreen extends Screen {
 		super.extractRenderState(g);
 		for (int i = 0; i < Waypoints.COLORS.length; i++) {
 			int[] r = swatch(i);
-			if (i == color) Ui.box(g, r[0] - 2, r[1] - 2, r[0] + r[2] + 2, r[1] + r[3] + 2, 0xFFFFF6DC);
+			if (i == color) Ui.box(g, r[0] - 2, r[1] - 2, r[0] + r[2] + 2, r[1] + r[3] + 2, Palette.TEXT);
 			Ui.box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], Waypoints.COLORS[i]);
 		}
 		int[] t = visibleToggle();
@@ -195,7 +195,7 @@ public class WaypointEditScreen extends Screen {
 			g.text(this.font, error, px() + 10, y, 0xFFFF6B6B, false);
 		} else {
 			for (String line : Ui.wrap(this.font, Lang.t("Tipp: „x y z“ ins X-Feld einfügen füllt alle Felder. ~ steht für deine Position."), pw() - 20)) {
-				g.text(this.font, line, px() + 10, y, 0xFFB9976C, false);
+				g.text(this.font, line, px() + 10, y, Palette.MUTED, false);
 				y += 10;
 			}
 		}

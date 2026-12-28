@@ -27,13 +27,21 @@
     "Nochmal laden": "Load again",
     "Abzeichen": "Badge",
     "Vergeben": "Assign",
-    "Spielername": "Player name",
     "bleibt immer Owner": "always stays Owner",
     "Noch niemand da": "Nobody here yet",
     "Sobald jemand Banana Client startet, erscheint er hier als Member.": "As soon as someone starts Banana Client, they show up here as a Member.",
     "Noch kein Badge-Server eingetragen. Richte den Cloudflare-Worker ein (ANLEITUNG, Abschnitt Badges) und trag seine Adresse in den Einstellungen ein. Für die Variable OWNER_UUID brauchst du diese UUID:": "No badge server set yet. Set up the Cloudflare Worker (guide, section Badges) and enter its address in the settings. For the OWNER_UUID variable you need this UUID:",
     "Deine UUID für OWNER_UUID:": "Your UUID for OWNER_UUID:",
     "Owner-Schlüssel": "Owner key",
+    "Aussehen": "Appearance",
+    "Theme": "Theme",
+    "Farben des Launchers. Im Spiel stellst du die Farben im Modul „Design“ ein.": "Colors of the launcher. In game you set the colors in the “Design” module.",
+    "Banane": "Banana",
+    "Erdbeere": "Strawberry",
+    "Minze": "Mint",
+    "Nacht": "Night",
+    "Ozean": "Ocean",
+    "Lava": "Lava",
     "Spiel-Einstellungen in allen Profilen gleich": "Same game settings in all profiles",
     "Was du im Spiel einstellst (Grafik, Ton, Tasten, Banana-Client-Module, HUD, Wegpunkte), gilt nach dem Beenden auch in allen anderen Profilen. Ressourcenpakete bleiben je Profil.": "What you set in game (graphics, sound, keys, Banana Client modules, HUD, waypoints) applies to all other profiles after you quit. Resource packs stay per profile.",
     "Nur für dich, wie ein Passwort": "Only for you, like a password",
@@ -369,10 +377,10 @@
     [/^\[Launcher\] Start fehlgeschlagen: (.+)$/, (m, a) => `[Launcher] Start failed: ${a}`],
   ];
 
-  let lang = 'de';
+  let lang = 'en';
 
   function setLang(code) {
-    lang = LANGUAGES.some((l) => l.code === code) ? code : 'de';
+    lang = LANGUAGES.some((l) => l.code === code) ? code : 'en';
   }
 
   /** Uebersetzt einen deutschen Text in die aktuelle Sprache (Leerraum am Rand bleibt erhalten). */

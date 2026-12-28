@@ -997,6 +997,25 @@ PAGE_MOUNT.badges = () => {
   if (S.settings.badgeServer && (!S.badges || (!S.badges.users && !S.badges.loading && !S.badges.error))) loadBadges();
 };
 
+// ---------- Themes ----------
+const THEMES = [
+  { id: 'banane', name: 'Banane', color: '#ffd93b' },
+  { id: 'erdbeere', name: 'Erdbeere', color: '#ff6f8f' },
+  { id: 'minze', name: 'Minze', color: '#3fd8a0' },
+  { id: 'nacht', name: 'Nacht', color: '#9d8cff' },
+  { id: 'ozean', name: 'Ozean', color: '#3fb4ff' },
+  { id: 'lava', name: 'Lava', color: '#ff7a2e' },
+];
+
+function applyTheme(id) {
+  const t = THEMES.some((x) => x.id === id) ? id : 'banane';
+  if (t === 'banane') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('bc-theme', t); } catch { /* Speicher nicht verfügbar */ }
+}
+// Schon beim Laden setzen, damit beim Start nichts kurz in der falschen Farbe aufblitzt
+try { applyTheme(localStorage.getItem('bc-theme') || 'banane'); } catch { /* egal */ }
+
 PAGES.settings = () => {
   const s = S.settings || {};
   const jar = S.info && S.info.clientJar;
@@ -1004,8 +1023,12 @@ PAGES.settings = () => {
   <div class="settings">
     <h2 style="margin:8px 0 0">Sprache</h2>
     <div class="set-row"><div class="txt"><b>Sprache</b><span>Sprache des Launchers und des Banana-Client-Menüs im Spiel.</span></div>
-      <div class="segmented" data-no-i18n>${I18N.LANGUAGES.map((l) => `<button class="${(s.language || 'de') === l.code ? 'on' : ''}" data-action="set-language" data-lang="${l.code}">${esc(l.name)}</button>`).join('')}</div></div>
+      <div class="segmented" data-no-i18n>${I18N.LANGUAGES.map((l) => `<button class="${(s.language || 'en') === l.code ? 'on' : ''}" data-action="set-language" data-lang="${l.code}">${esc(l.name)}</button>`).join('')}</div></div>
     ${switchRow('gameLanguage', 'Minecraft-Sprache anpassen', 'Stellt beim Start auch die Sprache von Minecraft selbst um.', s.gameLanguage)}
+
+    <h2 style="margin:18px 0 0">Aussehen</h2>
+    <div class="set-row stack"><div class="txt"><b>Theme</b><span>Farben des Launchers. Im Spiel stellst du die Farben im Modul „Design“ ein.</span></div>
+      <div class="theme-pick">${THEMES.map((t) => `<button type="button" class="${(s.theme || 'banane') === t.id ? 'on' : ''}" data-action="set-theme" data-theme-id="${t.id}"><span class="dot" style="background:${t.color}"></span>${esc(t.name)}</button>`).join('')}</div></div>
 
     <h2 style="margin:18px 0 0">Anmeldung und Dienste</h2>
     <div class="set-row stack"><div class="field"><label for="st-azure">Azure-App-ID (Client-ID)</label>
@@ -1389,6 +1412,12 @@ const ACTIONS = {
     render();
   },
   'open-data': () => quiet('shell:openData'),
+  'set-theme': async (el) => {
+    applyTheme(el.dataset.themeId);
+    S.settings = { ...(S.settings || {}), theme: el.dataset.themeId };
+    await saveSetting('theme', el.dataset.themeId);
+    render();
+  },
   'set-language': async (el) => {
     await saveSetting('language', el.dataset.lang);
     window.applyLanguage(el.dataset.lang);
@@ -1505,6 +1534,7 @@ document.addEventListener('error', (e) => {
   S.accounts = accounts || S.accounts;
   S.profiles = profiles || [];
   S.running = running || [];
-  window.applyLanguage(S.settings.language || 'de');
+  window.applyLanguage(S.settings.language || 'en');
+  applyTheme(S.settings.theme || 'banane');
   render();
 })();

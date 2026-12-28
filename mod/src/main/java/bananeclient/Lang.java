@@ -10,6 +10,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Sprache des Clients. Der Launcher schreibt sie nach config/bananeclient-language.txt ("de" oder "en").
+ * Ohne Datei ist der Client auf Englisch.
  * Texte sind auf Deutsch geschrieben und werden fuer Englisch ueber diese Tabelle ersetzt.
  */
 public final class Lang {
@@ -407,17 +408,60 @@ public final class Lang {
 			Map.entry("In der Tabliste", "In the tab list"),
 			Map.entry("Rollenname dazu", "Show role name"),
 			Map.entry("Badges neben den Namen anderer Banana-Client-Spieler", "Badges next to the names of other Banana Client players"),
+			Map.entry("1", "1"),
+			Map.entry("2", "2"),
+			Map.entry("3", "3"),
+			Map.entry("4", "4"),
+			Map.entry(": ", ": "),
+			Map.entry("Auto", "Auto"),
+			Map.entry("Design", "Design"),
+			Map.entry("Eigene", "Custom"),
+			Map.entry("Eigener Farbton", "Custom hue"),
+			Map.entry("Eigener Hintergrund", "Custom background"),
+			Map.entry("Eigenes Fadenkreuz mit Farbe und Größe, oder selbst gemalt", "Custom crosshair with color and size, or draw your own"),
+			Map.entry("Erdbeere", "Strawberry"),
+			Map.entry("Fadenkreuz malen", "Draw crosshair"),
+			Map.entry("Farben, Theme und Größe des Banana Clients selbst einstellen", "Set the colors, theme and size of Banana Client yourself"),
+			Map.entry("Gitterlinien", "Grid lines"),
+			Map.entry("HUD-Beschriftungsfarbe für alle", "HUD label color for all"),
+			Map.entry("HUD-Hintergrund für alle", "HUD background for all"),
+			Map.entry("HUD-Rahmenfarbe für alle", "HUD border color for all"),
+			Map.entry("HUD-Textfarbe für alle", "HUD text color for all"),
+			Map.entry("Kompakte Karten", "Compact cards"),
+			Map.entry("Lava", "Lava"),
+			Map.entry("Leeren", "Clear"),
+			Map.entry("Links: malen · Rechts: radieren", "Left: draw · Right: erase"),
+			Map.entry("Menügröße (%)", "Menu size (%)"),
+			Map.entry("Minze", "Mint"),
+			Map.entry("Nacht", "Night"),
+			Map.entry("Nachtblau", "Midnight blue"),
+			Map.entry("Ozean", "Ocean"),
+			Map.entry("Pixelgröße (gemalt)", "Pixel size (drawn)"),
+			Map.entry("Radierer", "Eraser"),
+			Map.entry("Selbst gemalt", "Drawn"),
+			Map.entry("Spalten", "Columns"),
+			Map.entry("Spiegeln", "Mirror"),
+			Map.entry("Taste", "Key"),
+			Map.entry("Theme", "Theme"),
+			Map.entry("Vorlage", "Template"),
+			Map.entry("Vorschau", "Preview"),
+			Map.entry("Waldgrün", "Forest green"),
+			Map.entry("Weinrot", "Wine red"),
+			Map.entry("Öffnen", "Open"),
+			Map.entry("Links/Rechts", "Left/right"),
+			Map.entry("Oben/Unten", "Top/bottom"),
+			Map.entry("Alle vier Seiten", "All four sides"),
 			Map.entry("Über dem Kopf", "Above the head"),
 			Map.entry("In der Tab-Liste", "In the tab list"),
 			Map.entry("Mich als Banana-Spieler zeigen", "Show me as a Banana player"));
 
-	private static boolean english;
+	private static boolean english = true;
 
 	public static void load() {
 		try {
 			Path file = FabricLoader.getInstance().getConfigDir().resolve("bananeclient-language.txt");
 			if (Files.exists(file)) {
-				english = Files.readString(file, StandardCharsets.UTF_8).trim().toLowerCase(Locale.ROOT).startsWith("en");
+				english = !Files.readString(file, StandardCharsets.UTF_8).trim().toLowerCase(Locale.ROOT).startsWith("de");
 			}
 		} catch (Exception e) {
 			BananeClient.LOG.warn("Sprachdatei konnte nicht gelesen werden", e);

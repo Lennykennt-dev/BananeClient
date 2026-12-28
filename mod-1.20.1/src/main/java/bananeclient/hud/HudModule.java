@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import bananeclient.Category;
 import bananeclient.Module;
 import bananeclient.Palette;
+import bananeclient.modules.DesignModule;
 import bananeclient.Setting;
 import bananeclient.gui.Ui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -78,14 +79,16 @@ public abstract class HudModule extends Module implements Movable {
 		g.pose().translate((float) px(sw), (float) py(sh), 0);
 		g.pose().scale(s, s, 1);
 		int alpha = (int) Math.round(background.num() * 2.55);
-		int bg = (alpha << 24) | TONES[Math.min(backgroundTone.choice(), TONES.length - 1)];
+		int tone = DesignModule.hudBackground();
+		int bg = (alpha << 24) | (tone >= 0 ? tone : TONES[Math.min(backgroundTone.choice(), TONES.length - 1)]);
 		int radius = rounded.bool() ? 4 : 0;
 		if (alpha > 0) {
 			if (radius > 0) Ui.round(g, 0, 0, w, h, bg, radius);
 			else g.fill(0, 0, w, h, bg);
 		}
-		if (border.choice() > 0) {
-			int bc = Palette.get(border.choice() - 1, 0);
+		int allBorder = DesignModule.hudBorder();
+		if (border.choice() > 0 || allBorder != -1) {
+			int bc = allBorder != -1 ? allBorder : Palette.get(border.choice() - 1, 0);
 			if (radius > 0) Ui.roundOutline(g, 0, 0, w, h, bc, radius);
 			else Ui.outline(g, 0, 0, w, h, bc);
 		}

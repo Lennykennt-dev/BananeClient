@@ -108,9 +108,12 @@ Ist er an, installiert der Launcher VulkanMod von Modrinth und pausiert Sodium, 
 nicht zusammen mit VulkanMod laufen (Shader gehen dann nicht). Schaltest du ihn aus, wird alles wieder wie vorher.
 Gibt es VulkanMod für die Version des Profils nicht, schaltet der Launcher den Schalter mit einem Hinweis wieder aus.
 
-**Sprache:** Unter *Einstellungen → Sprache* wählst du Deutsch oder English. Das gilt sofort für den Launcher und das
+**Sprache:** Banana Client startet auf **Englisch** (Launcher, Setup, Downloader und Menü im Spiel). Unter
+*Einstellungen → Sprache* wählst du Deutsch oder English. Das gilt sofort für den Launcher und das
 Log-Fenster und beim nächsten Spielstart auch für das Banana-Client-Menü im Spiel (Module, Einstellungen, Meldungen).
 Ist *Minecraft-Sprache anpassen* an, stellt der Launcher auch Minecraft selbst auf die gewählte Sprache um.
+**Theme:** Unter *Einstellungen → Aussehen* wählst du die Farben des Launchers: Banane, Erdbeere, Minze, Nacht
+(dunkel), Ozean oder Lava. Die Farben im Spiel stellst du im Modul *Design* ein.
 Neue Texte trägst du in `launcher/src/shared/i18n.js` (Launcher) und `mod/src/main/java/bananeclient/Lang.java`
 (Mod) ein.
 
@@ -171,7 +174,7 @@ GitHub Desktop auf *Commit to main* und *Push origin* und startest dann wieder "
 
 | Taste / Befehl | Funktion |
 |---|---|
-| **Rechtsshift** | Client-Menü öffnen und schließen |
+| **Rechtsshift** | Client-Menü öffnen und schließen (andere Taste: im Menü oben rechts auf **Taste** klicken) |
 | Linksklick auf ein Modul | an/aus |
 | Rechtsklick auf ein Modul oder Klick auf **···** | alle Einstellungen (Schieberegler, Farben, Schalter, Zurücksetzen) |
 | Einfach lostippen | springt in die Modulsuche (in 26.4 ist die Suche beim Öffnen gleich aktiv) |
@@ -278,6 +281,21 @@ verschiebbar. Herzen, Hunger, Rüstung und Level bleiben fest. Alle Einstellunge
 **Durchsichtiges Menü:** Das Modul *Menüstil* (Kategorie HUD) macht Menü und Einstellungsfenster
 durchsichtig, sodass die Welt sichtbar bleibt. Per Rechtsklick stellst du die Transparenz (0–90 %) und das
 Abdunkeln ein. Ausgeschaltet ist das Menü wieder deckend.
+
+**Design (selbst gestalten):** Im Modul *Design* (Kategorie HUD) stellst du ein:
+- *Theme*: Banane, Erdbeere, Minze, Nacht, Ozean, Lava oder *Eigene* (mit *Eigener Farbton* und *Eigener Hintergrund*).
+  Das Theme färbt das ganze Menü; außerdem gibt es überall die Farbe „Theme“ zur Auswahl.
+- *Menügröße (%)*, *Spalten* (Auto, 1–4) und *Kompakte Karten* (ohne Beschreibung).
+- *HUD-Textfarbe / Beschriftungsfarbe / Rahmenfarbe / Hintergrund für alle*: ändert alle HUD-Module auf einmal.
+  „Aus“ = jedes Modul behält seine eigene Farbe.
+
+**Menü-Taste:** Im Menü oben rechts neben der Suche steht die aktuelle Taste. Klick drauf: Die Tastenbelegung von
+Minecraft öffnet sich, dort unter *Banana Client* eine neue Taste wählen.
+
+**Fadenkreuz selbst malen:** Modul *Fadenkreuz* → Einstellungen → *Fadenkreuz malen*. 15 × 15 Raster:
+Linksklick malt, Rechtsklick radiert, gedrückt halten und ziehen malt weiter. *Spiegeln* malt gleichzeitig auf
+den anderen Seiten (Standard: alle vier). Rechts siehst du eine Vorschau in echter Größe. *Fertig* (oder Enter)
+speichert und stellt den Stil auf „Selbst gemalt“. *Pixelgröße (gemalt)* macht es größer.
 
 **Menü-Design:** Das Menü ist scharf und eckig gestaltet: keine runden Ecken, keine Verläufe, kein Leuchten.
 Alle Bewegungen dauern 180–260 ms und laufen linear oder mit der leichten Kurve `cubic-bezier(0.4, 0, 0.2, 1)`,

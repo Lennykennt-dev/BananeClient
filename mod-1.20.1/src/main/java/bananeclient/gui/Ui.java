@@ -100,19 +100,19 @@ public final class Ui {
 		box(g, x + 1, y + 1, x + 1 + fill, y + h - 1, Palette.ACCENT);
 		int edge = x + 1 + fill;
 		box(g, Math.min(edge, x + w - 3), y + 1, Math.min(edge, x + w - 3) + 2, y + h - 1, 0xFFFFFFFF);
-		outline(g, x, y, x + w, y + h, progress > 0.5f ? Palette.ACCENT : 0xFF5E4428);
+		outline(g, x, y, x + w, y + h, progress > 0.5f ? Palette.ACCENT : Palette.LINE);
 	}
 
 	/** Knopf: Hauptknopf = volle Bananengelb-Flaeche, sonst dunkle Flaeche mit duennem Rand. */
 	public static void button(GuiGraphics g, Font font, int[] r, String text, boolean hover, boolean primary) {
 		if (primary) {
-			box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? 0xFFFFE066 : Palette.ACCENT);
+			box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? Palette.ACCENT_HOVER : Palette.ACCENT);
 			if (hover) outline(g, r[0], r[1], r[0] + r[2], r[1] + r[3], 0xFFFFFFFF);
 		} else {
-			box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? 0xFF3A2718 : 0xFF2A1B10);
-			outline(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? Palette.ACCENT : 0xFF5E4428);
+			box(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? Palette.BUTTON_HOVER : Palette.BUTTON);
+			outline(g, r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? Palette.ACCENT : Palette.LINE);
 		}
-		g.drawString(font, text, r[0] + (r[2] - font.width(text)) / 2, r[1] + (r[3] - 8) / 2, primary ? 0xFF2A1708 : 0xFFFFFFFF, false);
+		g.drawString(font, text, r[0] + (r[2] - font.width(text)) / 2, r[1] + (r[3] - 8) / 2, primary ? Palette.ON_ACCENT : 0xFFFFFFFF, false);
 	}
 
 	private Ui() {}

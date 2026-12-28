@@ -13,10 +13,12 @@ import bananeclient.Lang;
 import bananeclient.Module;
 import bananeclient.ModuleManager;
 import bananeclient.Palette;
+import bananeclient.modules.DesignModule;
 import bananeclient.modules.MenuStyleModule;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -28,7 +30,7 @@ import com.mojang.blaze3d.platform.InputConstants;
  * keine Rundungen, keine Verlaeufe, kein Federn. Bananengelb nur als volle Flaeche oder duenner Rand.
  */
 public class ClientGui extends Screen {
-	private static final int SIDE = 116, CARD_H = 42, GAP = 6, MIN_CARD_W = 132;
+	private static final int SIDE = 116, CARD_H = 42, CARD_H_COMPACT = 28, GAP = 6, MIN_CARD_W = 132, KEY_W = 104;
 	private static final float OPEN_TIME = 0.24f, CLOSE_TIME = 0.18f, STAGGER = 0.03f;
 	private static final Map<Module, Float> KNOBS = new HashMap<>();
 	private static Category lastFilter;
@@ -61,8 +63,10 @@ public class ClientGui extends Screen {
 
 	@Override
 	protected void init() {
-		ww = Math.min(this.width - 16, 580);
-		wh = Math.min(this.height - 16, 330);
+		// Groesse aus dem Modul "Design" (70-130 %)
+		float scale = DesignModule.menuScale();
+		ww = Math.min(this.width - 16, Math.round(580 * scale));
+		wh = Math.min(this.height - 16, Math.round(330 * scale));
 		wx = (this.width - ww) / 2;
 		wy = (this.height - wh) / 2;
 		cx = wx + SIDE + 10;
@@ -70,7 +74,7 @@ public class ClientGui extends Screen {
 		cw = ww - SIDE - 24;
 		ch = wh - 44;
 		String old = search != null ? search.getValue() : "";
-		search = new EditBox(this.font, cx + 20, wy + 13, cw - 28, 12, Component.literal(Lang.t("Suche")));
+		search = new EditBox(this.font, cx + 20, wy + 13, cw - 32 - KEY_W, 12, Component.literal(Lang.t("Suche")));
 		search.setBordered(false);
 		search.setMaxLength(40);
 		search.setHint(Component.literal(Lang.t("Module durchsuchen ...")).withColor(0xB9976C));
@@ -99,24 +103,35 @@ public class ClientGui extends Screen {
 		return out;
 	}
 
-	private int cols() { return Math.max(1, (cw + GAP) / (MIN_CARD_W + GAP)); }
+	private int cols() {
+		int fit = Math.max(1, (cw + GAP) / (MIN_CARD_W + GAP));
+		int fixed = DesignModule.columns();
+		return fixed > 0 ? Math.max(1, Math.min(fixed, (cw + GAP) / (64 + GAP))) : fit;
+	}
+
+	private int cardH() { return DesignModule.compact() ? CARD_H_COMPACT : CARD_H; }
 	private int cardW() { int c = cols(); return (cw - (c - 1) * GAP) / c; }
 
 	private int[] card(int i) {
 		int c = cols();
-		return new int[]{cx + (i % c) * (cardW() + GAP), cy + (i / c) * (CARD_H + GAP) - Math.round(scroll), cardW(), CARD_H};
+		return new int[]{cx + (i % c) * (cardW() + GAP), cy + (i / c) * (cardH() + GAP) - Math.round(scroll), cardW(), cardH()};
 	}
 
 	/** Kleiner Knopf "..." unten rechts auf einer Karte: oeffnet die Einstellungen. */
-	private int[] dots(int[] r) { return new int[]{r[0] + r[2] - 24, r[1] + r[3] - 15, 18, 11}; }
+	private int[] dots(int[] r) {
+		if (DesignModule.compact()) return new int[]{r[0] + r[2] - 52, r[1] + (r[3] - 11) / 2, 18, 11};
+		return new int[]{r[0] + r[2] - 24, r[1] + r[3] - 15, 18, 11};
+	}
 
 	private int maxScroll(int n) {
 		int rows = (n + cols() - 1) / cols();
-		return Math.max(0, rows * (CARD_H + GAP) - GAP - ch);
+		return Math.max(0, rows * (cardH() + GAP) - GAP - ch);
 	}
 
 	private int[] category(int i) { return new int[]{wx + 8, wy + 46 + i * 21, SIDE - 16, 19}; }
 	private int[] editBtn() { return new int[]{wx + 8, wy + wh - 30, SIDE - 16, 21}; }
+	/** Knopf neben der Suche: zeigt die Menue-Taste und oeffnet die Tastenbelegung. */
+	private int[] keyBtn() { return new int[]{cx + cw - KEY_W, wy + 8, KEY_W, 19}; }
 	private int[] content() { return new int[]{cx, cy, cw, ch}; }
 	private int[] scrollbar() { return new int[]{cx + cw + 3, cy, 5, ch}; }
 
@@ -175,7 +190,7 @@ public class ClientGui extends Screen {
 		// Fenster: harte Kanten, flache Flaechen, oben eine feste Bananengelb-Linie
 		Ui.box(g, wx, wy, wx + ww, wy + wh, MenuStyleModule.surface(Palette.BG));
 		Ui.box(g, wx, wy, wx + SIDE, wy + wh, MenuStyleModule.surface(Palette.SIDEBAR));
-		Ui.outline(g, wx, wy, wx + ww, wy + wh, 0xFF5E4428);
+		Ui.outline(g, wx, wy, wx + ww, wy + wh, Palette.LINE);
 		Ui.box(g, wx, wy, wx + ww, wy + 2, Palette.ACCENT);
 		Ui.box(g, wx + SIDE, wy + 2, wx + SIDE + 1, wy + wh - 1, Palette.LINE);
 
@@ -190,9 +205,14 @@ public class ClientGui extends Screen {
 
 		// Suchleiste mit Lupe
 		boolean searching = search != null && search.isFocused();
-		Ui.box(g, cx, wy + 8, cx + cw, wy + 27, MenuStyleModule.surface(searching ? Palette.CARD_HOVER : Palette.CARD));
-		Ui.outline(g, cx, wy + 8, cx + cw, wy + 27, searching ? Palette.ACCENT : 0xFF4A3420);
+		int sEnd = cx + cw - KEY_W - 4;
+		Ui.box(g, cx, wy + 8, sEnd, wy + 27, MenuStyleModule.surface(searching ? Palette.CARD_HOVER : Palette.CARD));
+		Ui.outline(g, cx, wy + 8, sEnd, wy + 27, searching ? Palette.ACCENT : Palette.BORDER_SOFT);
 		drawMagnifier(g, cx + 7, wy + 12, searching ? Palette.ACCENT : Palette.MUTED);
+		// Menue-Taste: anklicken oeffnet die Tastenbelegung von Minecraft
+		String keyName = BananeClient.guiKey == null ? "" : BananeClient.guiKey.getTranslatedKeyMessage().getString();
+		String keyLabel = this.font.plainSubstrByWidth(Lang.t("Taste") + ": " + keyName, KEY_W - 10);
+		Ui.button(g, this.font, keyBtn(), keyLabel, active && Ui.in(keyBtn(), mx, my), false);
 
 		drawCards(g, mx, my, active);
 		g.pose().popMatrix();
@@ -203,7 +223,7 @@ public class ClientGui extends Screen {
 		int px = wx + 10, py = wy + 11;
 		Ui.box(g, px, py, px + 14, py + 14, Palette.ACCENT);
 		for (int i = 0; i < 5; i++) Ui.box(g, px + 14 - 5 + i, py, px + 14, py + 1 + i, MenuStyleModule.surface(Palette.SIDEBAR));
-		Ui.box(g, px + 4, py + 4, px + 10, py + 10, 0xFF2A1708);
+		Ui.box(g, px + 4, py + 4, px + 10, py + 10, Palette.ON_ACCENT);
 		g.text(this.font, "Banana Client", wx + 29, wy + 11, Palette.ACCENT, false);
 		g.text(this.font, BananeClient.MC_VERSION, wx + 29, wy + 22, Palette.MUTED, false);
 	}
@@ -226,14 +246,14 @@ public class ClientGui extends Screen {
 				// Hover: Flaeche fuellt sich von links nach rechts
 				Ui.box(g, r[0], r[1], r[0] + Math.round(r[2] * Anim.ease(catHover[i])), r[1] + r[3], MenuStyleModule.surface(Palette.CARD_HOVER));
 			}
-			int textColor = sel || catHover[i] >= 1f ? 0xFFFFFFFF : 0xFFE3CBA6;
+			int textColor = sel || catHover[i] >= 1f ? 0xFFFFFFFF : Palette.TEXT_DIM;
 			int tx = r[0] + 9;
 			g.text(this.font, Lang.t(c == null ? "Alle Module" : c.label), tx, r[1] + 6, textColor, false);
 			String n = String.valueOf(countOn(c));
 			int nw = this.font.width(n);
 			if (sel) Ui.box(g, r[0] + r[2] - nw - 10, r[1] + 4, r[0] + r[2] - 4, r[1] + r[3] - 4, Palette.ACCENT);
-			else Ui.outline(g, r[0] + r[2] - nw - 10, r[1] + 4, r[0] + r[2] - 4, r[1] + r[3] - 4, 0xFF5E4428);
-			g.text(this.font, n, r[0] + r[2] - nw - 7, r[1] + 6, sel ? 0xFF2A1708 : Palette.MUTED, false);
+			else Ui.outline(g, r[0] + r[2] - nw - 10, r[1] + 4, r[0] + r[2] - 4, r[1] + r[3] - 4, Palette.LINE);
+			g.text(this.font, n, r[0] + r[2] - nw - 7, r[1] + 6, sel ? Palette.ON_ACCENT : Palette.MUTED, false);
 		}
 	}
 
@@ -274,20 +294,24 @@ public class ClientGui extends Screen {
 			Ui.box(g, r[0], y, r[0] + r[2], y + r[3], MenuStyleModule.surface(m.isEnabled() ? Palette.CARD_ON : Palette.CARD));
 			// Hover: Flaeche fuellt sich von links, dazu ein duenner gelber Rand
 			if (h > 0f) Ui.box(g, r[0], y, r[0] + Math.round(r[2] * Anim.ease(h)), y + r[3], MenuStyleModule.surface(Palette.CARD_HOVER));
-			Ui.outline(g, r[0], y, r[0] + r[2], y + r[3], h >= 1f ? Palette.ACCENT : 0xFF3E2A1A);
+			Ui.outline(g, r[0], y, r[0] + r[2], y + r[3], h >= 1f ? Palette.ACCENT : Palette.BORDER_SOFT);
 			// An: volle gelbe Leiste links, waechst linear von oben nach unten
 			if (knob > 0f) Ui.box(g, r[0], y, r[0] + 2, y + Math.round(r[3] * knob), Palette.ACCENT);
-			g.text(this.font, this.font.plainSubstrByWidth(Lang.t(m.name), r[2] - 42), r[0] + 10, y + 9, 0xFFFFFFFF, false);
-			String desc = Lang.t(m.description);
-			int descMax = r[2] - (m.settings().isEmpty() ? 18 : 40);
-			g.text(this.font, this.font.plainSubstrByWidth(desc, descMax), r[0] + 10, y + 25, h >= 1f ? 0xFFF0DDBE : Palette.MUTED, false);
-			Ui.toggle(g, r[0] + r[2] - 29, y + 8, knob);
+			boolean compact = DesignModule.compact();
+			int nameMax = r[2] - (compact ? 62 : 42);
+			g.text(this.font, this.font.plainSubstrByWidth(Lang.t(m.name), nameMax), r[0] + 10, compact ? y + (r[3] - 8) / 2 : y + 9, 0xFFFFFFFF, false);
+			if (!compact) {
+				String desc = Lang.t(m.description);
+				int descMax = r[2] - (m.settings().isEmpty() ? 18 : 40);
+				g.text(this.font, this.font.plainSubstrByWidth(desc, descMax), r[0] + 10, y + 25, h >= 1f ? Palette.TEXT_HOVER : Palette.MUTED, false);
+			}
+			Ui.toggle(g, r[0] + r[2] - 29, compact ? y + (r[3] - 10) / 2 : y + 8, knob);
 
 			if (!m.settings().isEmpty()) {
 				int[] d = dots(new int[]{r[0], y, r[2], r[3]});
 				boolean overDots = hover && Ui.in(d, mx, my);
 				if (overDots) Ui.box(g, d[0], d[1], d[0] + d[2], d[1] + d[3], Palette.ACCENT);
-				int dc = overDots ? 0xFF2A1708 : h >= 1f ? 0xFFFFF0D0 : Palette.MUTED;
+				int dc = overDots ? Palette.ON_ACCENT : h >= 1f ? Palette.TEXT : Palette.MUTED;
 				for (int k = 0; k < 3; k++) g.fill(d[0] + 4 + k * 4, d[1] + 5, d[0] + 6 + k * 4, d[1] + 7, dc);
 			}
 		}
@@ -304,8 +328,8 @@ public class ClientGui extends Screen {
 			int barH = Math.max(20, ch * ch / (ch + max));
 			int barY = cy + Math.round((ch - barH) * (scroll / max));
 			boolean overBar = active && Ui.in(sb, mx, my);
-			Ui.box(g, sb[0] + 2, sb[1], sb[0] + 3, sb[1] + sb[3], 0x805E4428);
-			Ui.box(g, sb[0], barY, sb[0] + sb[2], barY + barH, draggingBar || overBar ? Palette.ACCENT : 0xFF8A6A42);
+			Ui.box(g, sb[0] + 2, sb[1], sb[0] + 3, sb[1] + sb[3], Palette.withAlpha(Palette.LINE, 0x80));
+			Ui.box(g, sb[0], barY, sb[0] + sb[2], barY + barH, draggingBar || overBar ? Palette.ACCENT : Palette.SCROLL);
 		}
 		if (list.isEmpty()) {
 			g.centeredText(this.font, Lang.t("Keine Module gefunden"), cx + cw / 2, cy + 34, Palette.MUTED);
@@ -340,9 +364,9 @@ public class ClientGui extends Screen {
 		int h = lines.size() * 10 + 8;
 		int x = Math.min(mx + 10, this.width - w - 14), y = Math.min(my + 12, this.height - h - 4);
 		g.nextStratum();
-		Ui.box(g, x, y, x + w + 12, y + h, 0xF22A1B0F);
+		Ui.box(g, x, y, x + w + 12, y + h, Palette.PANEL);
 		Ui.outline(g, x, y, x + w + 12, y + h, Palette.ACCENT);
-		for (int i = 0; i < lines.size(); i++) g.text(this.font, lines.get(i), x + 6, y + 5 + i * 10, 0xFFFFF3DA, false);
+		for (int i = 0; i < lines.size(); i++) g.text(this.font, lines.get(i), x + 6, y + 5 + i * 10, Palette.TEXT, false);
 	}
 
 	// ---------- Eingaben ----------
@@ -359,6 +383,8 @@ public class ClientGui extends Screen {
 		search.setVisible(true);
 		setFocused(search);
 		Config.save();
+		// Groesse/Spalten koennen sich im Modul "Design" geaendert haben
+		rebuildWidgets();
 	}
 
 	private void setFilter(Category c) {
@@ -397,6 +423,10 @@ public class ClientGui extends Screen {
 		}
 		if (Ui.in(editBtn(), mx, my)) {
 			if (this.minecraft != null) this.minecraft.gui.setScreen(new HudEditorScreen(this));
+			return true;
+		}
+		if (Ui.in(keyBtn(), mx, my) && button == 0) {
+			if (this.minecraft != null) this.minecraft.gui.setScreen(new KeyBindsScreen(this, this.minecraft.options));
 			return true;
 		}
 		if (maxScroll(visible().size()) > 0 && Ui.in(scrollbar(), mx, my) && button == 0) {
@@ -453,7 +483,8 @@ public class ClientGui extends Screen {
 		// Ab 26.3 sind Tastencodes SDL-Scancodes: nur Konstanten aus InputConstants verwenden
 		boolean searchFocused = search != null && search.isFocused();
 		boolean searchEmpty = search == null || search.getValue().isEmpty();
-		if (event.key() == InputConstants.KEY_RSHIFT && (!searchFocused || searchEmpty)) {
+		// Menue-Taste (frei waehlbar, Standard Rechtsshift) schliesst das Menue wieder
+		if (BananeClient.guiKey != null && BananeClient.guiKey.matches(event) && (!searchFocused || searchEmpty)) {
 			onClose();
 			return true;
 		}

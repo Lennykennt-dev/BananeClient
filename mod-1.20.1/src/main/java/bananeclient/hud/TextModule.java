@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import bananeclient.Category;
 import bananeclient.Lang;
 import bananeclient.Palette;
+import bananeclient.modules.DesignModule;
 import bananeclient.Setting;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -87,10 +88,10 @@ public class TextModule extends HudModule {
 			int y = top() + i * (int) lineHeight.num();
 			int x = (int) padding.num();
 			if (!l[0].isEmpty()) {
-				g.drawString(mc.font, fmt(l[0]), x, y, Palette.get(labelColor.choice(), i), shadow.bool());
+				g.drawString(mc.font, fmt(l[0]), x, y, DesignModule.hudLabel(Palette.get(labelColor.choice(), i), i), shadow.bool());
 				x += mc.font.width(fmt(l[0]));
 			}
-			g.drawString(mc.font, fmt(l[1]), x, y, Palette.get(color.choice(), i + 3), shadow.bool());
+			g.drawString(mc.font, fmt(l[1]), x, y, DesignModule.hudText(Palette.get(color.choice(), i + 3), i + 3), shadow.bool());
 		}
 	}
 }

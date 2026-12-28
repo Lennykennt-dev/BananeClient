@@ -18,7 +18,7 @@ test('Übersetzungen: Englisch, Muster und Deutsch unverändert', () => {
   i18n.setLang('de');
   assert.equal(i18n.tr('Spielen'), 'Spielen');
   i18n.setLang('xx');
-  assert.equal(i18n.lang, 'de');
+  assert.equal(i18n.lang, 'en', 'Unbekannte Sprache -> Englisch (Standard)');
 });
 
 test('Alle deutschen Meldungen aus dem Rust-Kern haben eine englische Übersetzung', () => {

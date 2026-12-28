@@ -5,9 +5,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import java.util.Locale;
 
-/** Eine Einstellung eines Moduls: Schalter, Zahl (Schieberegler) oder Auswahlliste. */
+/** Eine Einstellung eines Moduls: Schalter, Zahl (Schieberegler), Auswahlliste oder Knopf (Aktion). */
 public final class Setting {
-	public enum Type { BOOL, NUMBER, CHOICE }
+	public enum Type { BOOL, NUMBER, CHOICE, ACTION }
 
 	public final String name;
 	public final Type type;
@@ -19,6 +19,7 @@ public final class Setting {
 	private boolean boolValue;
 	private double numValue;
 	private int choiceValue;
+	private Runnable action;
 
 	private Setting(String name, Type type, boolean b, double n, double min, double max, double step, int c, String[] options) {
 		this.name = name;
@@ -42,6 +43,17 @@ public final class Setting {
 
 	public static Setting choice(String name, int def, String... options) {
 		return new Setting(name, Type.CHOICE, false, 0, 0, 0, 0, def, options);
+	}
+
+	/** Knopf, der etwas oeffnet oder ausfuehrt (wird nicht gespeichert). */
+	public static Setting action(String name, Runnable run) {
+		Setting s = new Setting(name, Type.ACTION, false, 0, 0, 0, 0, 0, null);
+		s.action = run;
+		return s;
+	}
+
+	public void run() {
+		if (action != null) action.run();
 	}
 
 	public boolean bool() { return boolValue; }
@@ -90,6 +102,7 @@ public final class Setting {
 				yield String.format(Locale.ROOT, fmt, numValue);
 			}
 			case CHOICE -> Lang.t(options[choiceValue]);
+			case ACTION -> Lang.t("Öffnen");
 		};
 	}
 
@@ -98,6 +111,7 @@ public final class Setting {
 			case BOOL -> new JsonPrimitive(boolValue);
 			case NUMBER -> new JsonPrimitive(numValue);
 			case CHOICE -> new JsonPrimitive(choiceValue);
+			case ACTION -> null;
 		};
 	}
 
@@ -110,6 +124,7 @@ public final class Setting {
 					int i = e.getAsInt();
 					if (i >= 0 && i < options.length) choiceValue = i;
 				}
+				case ACTION -> {}
 			}
 		} catch (Exception ignored) {
 			// ungueltiger Wert in der Config: Standard behalten

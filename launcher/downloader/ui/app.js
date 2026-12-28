@@ -2,7 +2,8 @@
 /* Banana Client Downloader – Copyright (c) 2026 Lennykennt. Alle Rechte vorbehalten. */
 (function () {
   const T = window.__TAURI__;
-  const en = !/^de\b/i.test(navigator.language || 'de');
+  // Banana Client startet immer auf Englisch
+  const en = true;
   const L = en
     ? { connect: 'Connecting to GitHub …', loading: 'Loading Banana Client', of: 'of', install: 'Starting the installer …', done: 'Download finished.', fail: 'That did not work', retry: 'Try again' }
     : { connect: 'Verbinde mit GitHub …', loading: 'Banana Client wird geladen', of: 'von', install: 'Das Setup startet …', done: 'Download fertig.', fail: 'Das hat nicht geklappt', retry: 'Nochmal versuchen' };
